@@ -39,7 +39,7 @@ Dosh does not replace Kubernetes or bypass it. Authentication, authorization, an
 
 ![YAML creation](docs/images/readme/yaml-create.png)
 
-> Screenshots are captured from a live console. The current UI is Chinese-first while the product documentation is available in English and Simplified Chinese.
+> Screenshots are captured from a live console. The console is English by default, can switch to Simplified Chinese at runtime, and persists the selected language locally and in user preferences.
 
 ## Features
 
@@ -66,6 +66,7 @@ Dosh does not replace Kubernetes or bypass it. Authentication, authorization, an
 | Cluster configuration | Kubernetes version, platform, CNI, control-plane endpoint, DNS domain, Pod/Service CIDRs, and per-node Pod CIDRs |
 | Audit | Authentication and write-operation history with a server-derived action directory and filtered CSV/JSON snapshot export; exports are themselves audited. Events are written to stdout with optional HTTPS webhook delivery and HMAC signing |
 | Server certificate | Certificate validity, SANs, key algorithm, fingerprint, and reload status; automatic hot reload after certificate rotation |
+| Localization | English and Simplified Chinese UI and API messages with an English default that does not follow the browser locale; Dosh-authored labels, validation errors, diagnostics, and dynamic server copy are localized through `Accept-Language`, while Kubernetes- and user-authored content is left unchanged. Language selection is available from the login page and top bar, survives reloads, and synchronizes to the authenticated user's preferences |
 
 ## Design principles
 

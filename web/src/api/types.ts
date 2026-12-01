@@ -2193,6 +2193,7 @@ export interface SavedResourceViewPreference {
 }
 
 export interface UserPreferences {
+  locale?: "en" | "zh-CN";
   favorites?: string[];
   recent?: RecentResourcePreference[];
   savedViews?: Record<string, SavedResourceViewPreference[]>;

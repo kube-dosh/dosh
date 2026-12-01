@@ -1,3 +1,4 @@
+import { tr } from "@/lib/i18n";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { AlertTriangle, Loader2, ShieldAlert } from "lucide-react";
@@ -13,12 +14,12 @@ import { ErrorState, LoadingState } from "@/components/feedback/states";
 import { cn } from "@/lib/utils";
 
 const actionLabels: Record<NodeDrainAction, string> = {
-  evict: "将驱逐",
-  skip: "跳过",
-  block: "需确认",
-  blocked: "已阻止",
-  failed: "失败",
-  remaining: "未处理",
+  evict: tr("将驱逐"),
+  skip: tr("跳过"),
+  block: tr("需确认"),
+  blocked: tr("已阻止"),
+  failed: tr("失败"),
+  remaining: tr("未处理"),
 };
 
 const actionClasses: Record<NodeDrainAction, string> = {
@@ -47,9 +48,9 @@ export function NodeDrainDialog({ node, open, onOpenChange }: { node: NodeSummar
     onSuccess: async (value) => {
       setResult(value);
       if (value.blockedCount || value.failedCount) {
-        toast.warning(`节点 ${node.name} 已停止调度，但仍有 Pod 未被驱逐`);
+        toast.warning(tr("节点 {{v0}} 已停止调度，但仍有 Pod 未被驱逐", { v0: node.name }));
       } else {
-        toast.success(`节点 ${node.name} 已完成排空`);
+        toast.success(tr("节点 {{v0}} 已完成排空", { v0: node.name }));
       }
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ["nodes"] }),
@@ -73,50 +74,50 @@ export function NodeDrainDialog({ node, open, onOpenChange }: { node: NodeSummar
     <Dialog open={open} onOpenChange={close}>
       <DialogContent className="max-h-[90vh] max-w-3xl overflow-y-auto p-4 sm:p-6">
         <DialogHeader>
-          <DialogTitle className="flex items-center gap-2"><ShieldAlert className="h-5 w-5 text-warning" />排空节点 {node.name}</DialogTitle>
-          <DialogDescription>先停止新 Pod 调度，再通过 Kubernetes Eviction API 逐个驱逐 Pod。PodDisruptionBudget 阻止时将立即停止后续驱逐。</DialogDescription>
+          <DialogTitle className="flex items-center gap-2"><ShieldAlert className="h-5 w-5 text-warning" />{tr("排空节点")} {node.name}</DialogTitle>
+          <DialogDescription>{tr("先停止新 Pod 调度，再通过 Kubernetes Eviction API 逐个驱逐 Pod。PodDisruptionBudget 阻止时将立即停止后续驱逐。")}</DialogDescription>
         </DialogHeader>
         {result ? <DrainResultView result={result} /> : (
           <div className="min-w-0 space-y-4">
             <div className="grid min-w-0 gap-2 rounded-lg border bg-muted/25 p-3 text-sm sm:grid-cols-2">
-              <label className="flex min-w-0 items-start gap-2"><input type="checkbox" className="mt-1" checked={ignoreDaemonSets} onChange={(event) => setIgnoreDaemonSets(event.target.checked)} /><span>忽略 DaemonSet Pod<br /><span className="text-xs text-muted-foreground">常规节点维护通常需要此项；DaemonSet Pod 不会驱逐。</span></span></label>
-              <label className="flex min-w-0 items-start gap-2"><input type="checkbox" className="mt-1" checked={force} onChange={(event) => setForce(event.target.checked)} /><span>允许驱逐无控制器 Pod<br /><span className="text-xs text-muted-foreground">默认阻止裸 Pod，避免无替代实例的业务中断。</span></span></label>
+              <label className="flex min-w-0 items-start gap-2"><input type="checkbox" className="mt-1" checked={ignoreDaemonSets} onChange={(event) => setIgnoreDaemonSets(event.target.checked)} /><span>{tr("忽略 DaemonSet Pod")}<br /><span className="text-xs text-muted-foreground">{tr("常规节点维护通常需要此项；DaemonSet Pod 不会驱逐。")}</span></span></label>
+              <label className="flex min-w-0 items-start gap-2"><input type="checkbox" className="mt-1" checked={force} onChange={(event) => setForce(event.target.checked)} /><span>{tr("允许驱逐无控制器 Pod")}<br /><span className="text-xs text-muted-foreground">{tr("默认阻止裸 Pod，避免无替代实例的业务中断。")}</span></span></label>
             </div>
-            {plan.isLoading ? <LoadingState label="正在生成排空计划" className="min-h-40" /> : null}
+            {plan.isLoading ? <LoadingState label={tr("正在生成排空计划")} className="min-h-40" /> : null}
             {plan.isError ? <ErrorState error={plan.error} onRetry={() => void plan.refetch()} /> : null}
             {plan.data ? (
               <>
                 <div className="flex flex-wrap items-center gap-2 text-sm">
-                  <Badge variant="secondary">将驱逐 {plan.data.evictCount}</Badge>
-                  <Badge variant="outline">跳过/阻止 {plan.data.skippedCount}</Badge>
-                  {plan.data.unschedulable ? <Badge variant="warning">节点已停止调度</Badge> : null}
+                  <Badge variant="secondary">{tr("将驱逐")} {plan.data.evictCount}</Badge>
+                  <Badge variant="outline">{tr("跳过/阻止")} {plan.data.skippedCount}</Badge>
+                  {plan.data.unschedulable ? <Badge variant="warning">{tr("节点已停止调度")}</Badge> : null}
                 </div>
-                {plan.data.warnings?.length ? <div role="alert" className="rounded-md border border-warning/35 bg-warning/10 px-3 py-2 text-xs text-warning">{plan.data.warnings.join("；")}</div> : null}
+                {plan.data.warnings?.length ? <div role="alert" className="rounded-md border border-warning/35 bg-warning/10 px-3 py-2 text-xs text-warning">{plan.data.warnings.join(tr("；"))}</div> : null}
                 {plan.data.pods.length ? <div className="min-w-0 space-y-2">{plan.data.pods.map((pod) => (
                   <div key={`${pod.namespace}/${pod.name}`} className="min-w-0 rounded-md border p-3">
                     <div className="flex min-w-0 flex-wrap items-start justify-between gap-2">
-                      <div className="min-w-0"><p className="break-all text-sm font-medium">{pod.name}</p><p className="mt-0.5 break-all text-xs text-muted-foreground">{pod.namespace} · {pod.ownerKind || "无控制器"}{pod.ownerName ? `/${pod.ownerName}` : ""}</p></div>
+                      <div className="min-w-0"><p className="break-all text-sm font-medium">{pod.name}</p><p className="mt-0.5 break-all text-xs text-muted-foreground">{pod.namespace} · {pod.ownerKind || tr("无控制器")}{pod.ownerName ? `/${pod.ownerName}` : ""}</p></div>
                       <span className={cn("shrink-0 rounded-full border px-2 py-0.5 text-[11px] font-medium", actionClasses[pod.action])}>{actionLabels[pod.action]}</span>
                     </div>
                     {pod.reason ? <p className="mt-2 break-words text-xs text-muted-foreground">{pod.reason}</p> : null}
-                    {pod.pdbNames?.length ? <p className="mt-1 break-all text-xs text-warning">关联 PDB：{pod.pdbNames.join("、")}</p> : null}
+                    {pod.pdbNames?.length ? <p className="mt-1 break-all text-xs text-warning">{tr("关联 PDB：")}{pod.pdbNames.join(tr("、"))}</p> : null}
                   </div>
-                ))}</div> : <p className="rounded-md border border-dashed px-4 py-8 text-center text-sm text-muted-foreground">节点上没有需要处理的 Pod。</p>}
+                ))}</div> : <p className="rounded-md border border-dashed px-4 py-8 text-center text-sm text-muted-foreground">{tr("节点上没有需要处理的 Pod。")}</p>}
               </>
             ) : null}
             <div className="min-w-0 rounded-md border border-destructive/25 bg-destructive/5 p-3">
-              <Label htmlFor="drain-confirmation" className="text-sm">输入节点名称确认风险操作</Label>
+              <Label htmlFor="drain-confirmation" className="text-sm">{tr("输入节点名称确认风险操作")}</Label>
               <p className="mt-1 break-all font-mono text-xs text-muted-foreground">{node.name}</p>
               <Input id="drain-confirmation" value={confirmation} onChange={(event) => setConfirmation(event.target.value)} autoComplete="off" className="mt-2" placeholder={node.name} />
             </div>
           </div>
         )}
         <DialogFooter className="gap-2">
-          {result ? <Button onClick={() => close(false)}>完成</Button> : (
+          {result ? <Button onClick={() => close(false)}>{tr("完成")}</Button> : (
             <>
-              <Button variant="outline" onClick={() => close(false)}>取消</Button>
+              <Button variant="outline" onClick={() => close(false)}>{tr("取消")}</Button>
               <Button variant="destructive" disabled={!canDrain || !plan.data} onClick={() => drain.mutate()}>
-                {drain.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <AlertTriangle className="h-4 w-4" />}确认排空
+                {drain.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <AlertTriangle className="h-4 w-4" />}{tr("确认排空")}
               </Button>
             </>
           )}
@@ -131,17 +132,17 @@ function DrainResultView({ result }: { result: NodeDrainResult }) {
   return (
     <div className="min-w-0 space-y-3">
       <div className={cn("rounded-lg border p-3 text-sm", problematic ? "border-warning/35 bg-warning/10" : "border-success/35 bg-success/10")}>
-        <p className="font-medium">{problematic ? "排空未完全完成" : "节点排空完成"}</p>
-        <p className="mt-1 text-xs text-muted-foreground">已驱逐 {result.evictedCount} · 阻止 {result.blockedCount} · 失败 {result.failedCount} · 跳过 {result.skippedCount}</p>
+        <p className="font-medium">{problematic ? tr("排空未完全完成") : tr("节点排空完成")}</p>
+        <p className="mt-1 text-xs text-muted-foreground">{tr("已驱逐")} {result.evictedCount} {tr("· 阻止")} {result.blockedCount} {tr("· 失败")} {result.failedCount} {tr("· 跳过")} {result.skippedCount}</p>
       </div>
-      {result.warnings?.length ? <div role="alert" className="rounded-md border border-warning/35 bg-warning/10 px-3 py-2 text-xs text-warning">{result.warnings.join("；")}</div> : null}
+      {result.warnings?.length ? <div role="alert" className="rounded-md border border-warning/35 bg-warning/10 px-3 py-2 text-xs text-warning">{result.warnings.join(tr("；"))}</div> : null}
       <div className="min-w-0 space-y-2">{result.pods.map((pod) => (
         <div key={`${pod.namespace}/${pod.name}`} className="flex min-w-0 flex-wrap items-center justify-between gap-2 rounded-md border px-3 py-2 text-sm">
           <span className="min-w-0 break-all">{pod.namespace}/{pod.name}</span>
           <span className={cn("shrink-0 rounded-full border px-2 py-0.5 text-[11px]", actionClasses[pod.action])}>{actionLabels[pod.action]}</span>
         </div>
       ))}</div>
-      <p className="break-words text-xs text-muted-foreground">节点保持停止调度状态。处理阻塞 Pod 后可再次排空，或在节点详情中恢复调度。</p>
+      <p className="break-words text-xs text-muted-foreground">{tr("节点保持停止调度状态。处理阻塞 Pod 后可再次排空，或在节点详情中恢复调度。")}</p>
     </div>
   );
 }

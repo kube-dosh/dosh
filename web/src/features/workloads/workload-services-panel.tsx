@@ -1,3 +1,4 @@
+import { tr } from "@/lib/i18n";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
@@ -63,7 +64,7 @@ export function WorkloadServicesPanel({ namespace, workloadName, workloadSelecto
   const remove = useMutation({
     mutationFn: (service: ServiceSummary) => api.deleteService(service.namespace, service.name, service.resourceVersion),
     onSuccess: async () => {
-      toast.success("Service 删除请求已提交");
+      toast.success(tr("Service 删除请求已提交"));
       setDeleting(undefined);
       setDeleteConfirm("");
       await refresh();
@@ -75,14 +76,14 @@ export function WorkloadServicesPanel({ namespace, workloadName, workloadSelecto
     const actions: ResourceAction[] = [];
     if (canUpdate) {
       actions.push({
-        label: "编辑",
+        label: tr("编辑"),
         icon: <Pencil className="h-4 w-4" />,
         onSelect: () => { setEditing(service); setFormOpen(true); },
       });
     }
     if (canDelete) {
       actions.push({
-        label: "删除",
+        label: tr("删除"),
         icon: <Trash2 className="h-4 w-4" />,
         onSelect: () => { setDeleting(service); setDeleteConfirm(""); },
         destructive: true,
@@ -97,7 +98,7 @@ export function WorkloadServicesPanel({ namespace, workloadName, workloadSelecto
   const createDisabled = !Object.keys(workloadSelector).length;
   const createButton = canCreate ? (
     <Button size="sm" onClick={() => { setEditing(undefined); setFormOpen(true); }} disabled={createDisabled}>
-      <Plus className="h-4 w-4" />配置访问方式
+      <Plus className="h-4 w-4" />{tr("配置访问方式")}
     </Button>
   ) : undefined;
 
@@ -105,48 +106,48 @@ export function WorkloadServicesPanel({ namespace, workloadName, workloadSelecto
     <div className="space-y-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 className="text-base font-semibold">关联 Service</h2>
-          <p className="mt-1 text-sm text-muted-foreground">Selector 与此工作负载匹配的访问入口，可直接创建、编辑和删除。</p>
+          <h2 className="text-base font-semibold">{tr("关联 Service")}</h2>
+          <p className="mt-1 text-sm text-muted-foreground">{tr("Selector 与此工作负载匹配的访问入口，可直接创建、编辑和删除。")}</p>
         </div>
         {createButton}
       </div>
 
       <DataTable
         columns={[
-          serviceColumn.accessor("name", { header: "名称", cell: (info) => <Link to="/network/services/$namespace/$name" params={{ namespace: info.row.original.namespace, name: info.getValue() }} search={{}} className="font-medium text-primary hover:underline">{info.getValue()}</Link> }),
-          serviceColumn.accessor("type", { header: "类型", cell: (info) => <Badge variant={info.row.original.headless ? "outline" : info.getValue() === "LoadBalancer" ? "default" : "secondary"}>{info.row.original.headless ? "Headless" : info.getValue()}</Badge> }),
+          serviceColumn.accessor("name", { header: tr("名称"), cell: (info) => <Link to="/network/services/$namespace/$name" params={{ namespace: info.row.original.namespace, name: info.getValue() }} search={{}} className="font-medium text-primary hover:underline">{info.getValue()}</Link> }),
+          serviceColumn.accessor("type", { header: tr("类型"), cell: (info) => <Badge variant={info.row.original.headless ? "outline" : info.getValue() === "LoadBalancer" ? "default" : "secondary"}>{info.row.original.headless ? "Headless" : info.getValue()}</Badge> }),
           serviceColumn.accessor("clusterIP", {
-            header: "访问地址",
+            header: tr("访问地址"),
             cell: (info) => {
               const service = info.row.original;
               return (
                 <div className="space-y-1">
-                  <div className="font-mono text-xs">{service.headless ? "None（Headless）" : info.getValue() || "—"}</div>
-                  {service.externalIP ? <div className="break-all font-mono text-[11px] text-muted-foreground">外部 {service.externalIP}</div> : null}
+                  <div className="font-mono text-xs">{service.headless ? tr("None（Headless）") : info.getValue() || "—"}</div>
+                  {service.externalIP ? <div className="break-all font-mono text-[11px] text-muted-foreground">{tr("外部")} {service.externalIP}</div> : null}
                 </div>
               );
             },
           }),
           serviceColumn.accessor("ports", {
-            header: "端口",
+            header: tr("端口"),
             enableSorting: false,
             size: 260,
             cell: (info) => <div className="flex flex-wrap gap-1.5">{info.getValue().map((port: ServicePort) => <span key={`${port.name}-${port.protocol}-${port.port}`} className="rounded border bg-muted/30 px-1.5 py-0.5 font-mono text-[11px]">{formatPort(port)}</span>)}</div>,
           }),
           serviceColumn.accessor("endpointCount", {
-            header: "Endpoint",
+            header: tr("Endpoint"),
             size: 120,
-            cell: (info) => <Badge variant={info.getValue() > 0 ? "default" : "outline"}>{info.getValue()} 就绪</Badge>,
+            cell: (info) => <Badge variant={info.getValue() > 0 ? "default" : "outline"}>{info.getValue()} {tr("就绪")}</Badge>,
           }),
-          serviceColumn.accessor("createdAt", { header: "年龄", size: 120, cell: (info) => formatAge(info.getValue()) }),
-          serviceColumn.display({ id: "actions", header: "操作", size: 56, cell: (info) => <ResourceActionsMenu resource={`Service ${info.row.original.namespace}/${info.row.original.name}`} actions={actionsFor(info.row.original)} /> }),
+          serviceColumn.accessor("createdAt", { header: tr("年龄"), size: 120, cell: (info) => formatAge(info.getValue()) }),
+          serviceColumn.display({ id: "actions", header: tr("操作"), size: 56, cell: (info) => <ResourceActionsMenu resource={`Service ${info.row.original.namespace}/${info.row.original.name}`} actions={actionsFor(info.row.original)} /> }),
         ]}
         data={services}
         loading={query.isLoading}
         empty={(
           <EmptyState
-            title="尚未配置访问方式"
-            description="创建 Service 后，可通过 ClusterIP、Headless、NodePort 或 LoadBalancer 访问该工作负载。"
+            title={tr("尚未配置访问方式")}
+            description={tr("创建 Service 后，可通过 ClusterIP、Headless、NodePort 或 LoadBalancer 访问该工作负载。")}
             action={createButton}
             className="border-0 bg-transparent"
           />
@@ -166,14 +167,14 @@ export function WorkloadServicesPanel({ namespace, workloadName, workloadSelecto
       <AlertDialog open={Boolean(deleting)} onOpenChange={(open) => { if (!open) { setDeleting(undefined); setDeleteConfirm(""); } }}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>删除 Service {deleting?.name}？</AlertDialogTitle>
-            <AlertDialogDescription>删除后该访问入口及 EndpointSlice 将被移除，运行中的 Pod 不会受影响。请输入 Service 名称确认。</AlertDialogDescription>
+            <AlertDialogTitle>{tr("删除 Service")} {deleting?.name}{tr("？")}</AlertDialogTitle>
+            <AlertDialogDescription>{tr("删除后该访问入口及 EndpointSlice 将被移除，运行中的 Pod 不会受影响。请输入 Service 名称确认。")}</AlertDialogDescription>
           </AlertDialogHeader>
-          <div className="space-y-2"><Label htmlFor="service-delete-confirm">Service 名称</Label><Input id="service-delete-confirm" value={deleteConfirm} onChange={(event) => setDeleteConfirm(event.target.value)} placeholder={deleting?.name} autoComplete="off" /></div>
+          <div className="space-y-2"><Label htmlFor="service-delete-confirm">{tr("Service 名称")}</Label><Input id="service-delete-confirm" value={deleteConfirm} onChange={(event) => setDeleteConfirm(event.target.value)} placeholder={deleting?.name} autoComplete="off" /></div>
           <AlertDialogFooter>
-            <AlertDialogCancel disabled={remove.isPending}>取消</AlertDialogCancel>
+            <AlertDialogCancel disabled={remove.isPending}>{tr("取消")}</AlertDialogCancel>
             <AlertDialogAction onClick={(event) => { event.preventDefault(); if (deleting) remove.mutate(deleting); }} disabled={!deleting || deleteConfirm !== deleting.name || remove.isPending}>
-              {remove.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : null}确认删除
+              {remove.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : null}{tr("确认删除")}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

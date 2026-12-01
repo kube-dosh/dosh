@@ -1,3 +1,4 @@
+import { tr } from "@/lib/i18n";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useNavigate, useSearch } from "@tanstack/react-router";
@@ -44,26 +45,26 @@ export function NamespacesPage() {
   const actions = (item: NamespaceItem): ResourceAction[] => {
     const protectedNamespace = item.name === "default" || item.name.startsWith("kube-");
     return [
-      { label: "查看详情", icon: <Eye className="h-4 w-4" />, onSelect: () => void navigate({ to: "/namespaces/$name", params: { name: item.name } }) },
-      { label: "查看 YAML", icon: <FileCode2 className="h-4 w-4" />, onSelect: () => setYamlTarget(item) },
-      { label: "删除命名空间", icon: <Trash2 className="h-4 w-4" />, onSelect: () => setDeleting(item), destructive: true, disabled: !canDelete || protectedNamespace, separatorBefore: true },
+      { label: tr("查看详情"), icon: <Eye className="h-4 w-4" />, onSelect: () => void navigate({ to: "/namespaces/$name", params: { name: item.name } }) },
+      { label: tr("查看 YAML"), icon: <FileCode2 className="h-4 w-4" />, onSelect: () => setYamlTarget(item) },
+      { label: tr("删除命名空间"), icon: <Trash2 className="h-4 w-4" />, onSelect: () => setDeleting(item), destructive: true, disabled: !canDelete || protectedNamespace, separatorBefore: true },
     ];
   };
   return (
     <>
-      <PageHeader title="命名空间" breadcrumb="集群 / 命名空间" description="查看命名空间状态、标签和创建时间。" actions={<div className="flex flex-wrap items-center gap-2"><SearchInput value={q} onChange={updateSearch} placeholder="搜索命名空间" />{namespaceCaps.create ? <Button onClick={() => setCreateOpen(true)}><Plus className="h-4 w-4" />创建命名空间</Button> : null}</div>} />
+      <PageHeader title={tr("命名空间")} breadcrumb={tr("集群 / 命名空间")} description={tr("查看命名空间状态、标签和创建时间。")} actions={<div className="flex flex-wrap items-center gap-2"><SearchInput value={q} onChange={updateSearch} placeholder={tr("搜索命名空间")} />{namespaceCaps.create ? <Button onClick={() => setCreateOpen(true)}><Plus className="h-4 w-4" />{tr("创建命名空间")}</Button> : null}</div>} />
       <DataTable
         columns={[
-          column.accessor("name", { header: "名称", cell: (info) => <Link to="/namespaces/$name" params={{ name: info.getValue() }} search={{}} className="font-medium text-primary hover:underline">{info.getValue()}</Link> }),
-          column.accessor("status", { header: "状态", cell: (info) => <StatusBadge status={info.getValue()} /> }),
-          column.accessor("labels", { header: "Labels", enableSorting: false, cell: (info) => <span className="block max-w-xl truncate font-mono text-[11px] text-muted-foreground">{Object.entries(info.getValue() || {}).map(([key, value]) => `${key}=${value}`).join(", ") || "—"}</span> }),
-          column.accessor("createdAt", { header: "年龄", cell: (info) => <span className="text-muted-foreground">{formatAge(info.getValue())}</span> }),
-          column.display({ id: "actions", header: "操作", size: 56, cell: (info) => <ResourceActionsMenu resource={`命名空间 ${info.row.original.name}`} actions={actions(info.row.original)} /> }),
+          column.accessor("name", { header: tr("名称"), cell: (info) => <Link to="/namespaces/$name" params={{ name: info.getValue() }} search={{}} className="font-medium text-primary hover:underline">{info.getValue()}</Link> }),
+          column.accessor("status", { header: tr("状态"), cell: (info) => <StatusBadge status={info.getValue()} /> }),
+          column.accessor("labels", { header: tr("Labels"), enableSorting: false, cell: (info) => <span className="block max-w-xl truncate font-mono text-[11px] text-muted-foreground">{Object.entries(info.getValue() || {}).map(([key, value]) => `${key}=${value}`).join(", ") || "—"}</span> }),
+          column.accessor("createdAt", { header: tr("年龄"), cell: (info) => <span className="text-muted-foreground">{formatAge(info.getValue())}</span> }),
+          column.display({ id: "actions", header: tr("操作"), size: 56, cell: (info) => <ResourceActionsMenu resource={tr("命名空间 {{v0}}", { v0: info.row.original.name })} actions={actions(info.row.original)} /> }),
         ]}
         data={query.data?.items ?? []}
         loading={query.isLoading}
         pagination={cursorPaginationProps(pager, query.data?.meta, query.data?.items.length ?? 0)}
-        empty={<div className="flex flex-col items-center gap-2"><FolderTree className="h-6 w-6" /><span>没有匹配的命名空间</span></div>}
+        empty={<div className="flex flex-col items-center gap-2"><FolderTree className="h-6 w-6" /><span>{tr("没有匹配的命名空间")}</span></div>}
       />
       <NamespaceDeleteDialog
         open={Boolean(deleting)}

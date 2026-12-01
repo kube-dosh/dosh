@@ -1,3 +1,4 @@
+import { tr } from "@/lib/i18n";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { eventSource } from "@/api/client";
 import type { EventItem } from "@/api/types";
@@ -63,7 +64,7 @@ export function useEventStream(namespace: string, enabled: boolean) {
           const item = JSON.parse((message as MessageEvent<string>).data) as EventItem;
           setEvents((current) => mergeEventRows(current, [item]));
         } catch {
-          setError("收到无法解析的事件数据");
+          setError(tr("收到无法解析的事件数据"));
         }
       });
       source.addEventListener("error", (event) => {
@@ -73,10 +74,10 @@ export function useEventStream(namespace: string, enabled: boolean) {
         const delay = reconnectDelay(retryAttempt);
         const detail = event instanceof MessageEvent && typeof event.data === "string" && event.data
           ? event.data
-          : "实时事件连接中断";
+          : tr("实时事件连接中断");
         setAttempt(retryAttempt);
         setStatus("reconnecting");
-        setError(`${detail}，${Math.ceil(delay / 1000)} 秒后进行第 ${retryAttempt} 次退避重连`);
+        setError(tr("{{v0}}，{{v1}} 秒后进行第 {{v2}} 次退避重连", { v0: detail, v1: Math.ceil(delay / 1000), v2: retryAttempt }));
         timer = setTimeout(connect, delay);
       });
     };

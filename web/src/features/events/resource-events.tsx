@@ -1,3 +1,4 @@
+import { tr } from "@/lib/i18n";
 import { useQuery } from "@tanstack/react-query";
 import { createColumnHelper } from "@tanstack/react-table";
 import { Activity } from "lucide-react";
@@ -25,17 +26,17 @@ export function ResourceEvents({ namespace, objectKind, objectName }: {
   return (
     <DataTable
       columns={[
-        column.accessor("type", { header: "类型", cell: (info) => <StatusBadge status={info.getValue()} /> }),
-        column.accessor("reason", { header: "原因", cell: (info) => <span className="font-medium">{info.getValue()}</span> }),
+        column.accessor("type", { header: tr("类型"), cell: (info) => <StatusBadge status={info.getValue()} /> }),
+        column.accessor("reason", { header: tr("原因"), cell: (info) => <span className="font-medium">{info.getValue()}</span> }),
         eventMessageColumn,
-        column.accessor("count", { header: "次数", cell: (info) => <span className="tabular-nums">{info.getValue()}</span> }),
-        column.accessor("firstSeen", { header: "首次发生", cell: (info) => <span className="whitespace-nowrap text-muted-foreground">{formatDate(info.getValue())}</span> }),
-        column.accessor("lastSeen", { header: "最近发生", cell: (info) => <span className="whitespace-nowrap text-muted-foreground">{formatDate(info.getValue())}</span> }),
+        column.accessor("count", { header: tr("次数"), cell: (info) => <span className="tabular-nums">{info.getValue()}</span> }),
+        column.accessor("firstSeen", { header: tr("首次发生"), cell: (info) => <span className="whitespace-nowrap text-muted-foreground">{formatDate(info.getValue())}</span> }),
+        column.accessor("lastSeen", { header: tr("最近发生"), cell: (info) => <span className="whitespace-nowrap text-muted-foreground">{formatDate(info.getValue())}</span> }),
       ]}
       data={query.data?.items ?? []}
       loading={query.isLoading}
       stickyFirstColumn={false}
-      empty={<div className="flex flex-col items-center gap-2"><Activity className="h-6 w-6" /><span>该资源暂无事件</span></div>}
+      empty={<div className="flex flex-col items-center gap-2"><Activity className="h-6 w-6" /><span>{tr("该资源暂无事件")}</span></div>}
       pageSize={20}
     />
   );

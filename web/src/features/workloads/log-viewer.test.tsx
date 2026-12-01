@@ -45,7 +45,7 @@ describe("LogViewer security", () => {
     expect(output?.querySelector("img")).toBeNull();
     expect(output?.querySelector("script")).toBeNull();
     expect((window as Window & { __doshXss?: boolean }).__doshXss).toBeUndefined();
-    expect(localStorage).toHaveLength(0);
+    expect(Object.keys(localStorage)).toEqual(["dosh-locale"]);
     expect(sessionStorage).toHaveLength(0);
 
     const attributeValues = Array.from(document.querySelectorAll("*"))

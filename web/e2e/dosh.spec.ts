@@ -4579,10 +4579,10 @@ test("Pod 详情标签可深链并在刷新后保持", async ({ page }) => {
   await expect(page.getByRole("tab", { name: "日志" })).toHaveAttribute("aria-selected", "true");
   await expect(page.getByText("hello from dosh log stream", { exact: false })).toBeVisible();
 
-  await page.getByRole("tab", { name: /实例/ }).click();
+  await page.getByRole("tab", { name: /容器/ }).click();
   await expect(page).toHaveURL(/\?tab=containers$/);
   await page.reload();
-  await expect(page.getByRole("tab", { name: /实例/ })).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByRole("tab", { name: /容器/ })).toHaveAttribute("aria-selected", "true");
   await expect(page.getByText("nginx:alpine", { exact: true })).toBeVisible();
 });
 
@@ -6163,4 +6163,137 @@ test("仅用键盘完成登录、导航、扩容确认和退出", async ({ page 
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(/\/login$/);
   await expect(page.getByRole("heading", { name: "登录控制台" })).toBeVisible();
+});
+
+const i18nEnglishDefault = process.env.DOSH_PLAYWRIGHT_I18N === "1";
+
+async function expectNoChineseInterfaceText(page: Page, context: string) {
+  const leaked = await page.evaluate(() => {
+    const selector = [
+      "aside nav a", "aside nav button", "header button", "header a",
+      "main h1", "main h2", "main h3", "main button", "main label", "main th",
+      "main [role='tab']", "main [role='columnheader']", "[role='dialog'] h2",
+      "[role='dialog'] h3", "[role='dialog'] button", "[role='dialog'] label",
+    ].join(",");
+    return Array.from(document.querySelectorAll<HTMLElement>(selector)).flatMap((element) => {
+      const rect = element.getBoundingClientRect();
+      const style = getComputedStyle(element);
+      const text = element.textContent?.trim() ?? "";
+      if (!text || rect.width <= 0 || rect.height <= 0 || style.visibility === "hidden" || style.display === "none") return [];
+      return /[\u3400-\u9fff]/.test(text) ? [`${element.tagName}: ${text.slice(0, 120)}`] : [];
+    });
+  });
+  expect(leaked, `${context} still contains Chinese UI copy`).toEqual([]);
+}
+
+const i18nRoutes = [
+  { path: "/", name: "overview" },
+  { path: "/workloads", name: "workloads" },
+  { path: "/pods", name: "pods" },
+  { path: "/network", name: "network" },
+  { path: "/configuration", name: "configuration" },
+  { path: "/storage", name: "storage" },
+  { path: "/namespaces", name: "namespaces" },
+  { path: "/events", name: "events" },
+  { path: "/helm/charts", name: "helm-charts" },
+  { path: "/helm/releases?namespace=default", name: "helm-releases" },
+  { path: "/helm/repositories", name: "helm-repositories" },
+  { path: "/helm/operations", name: "helm-operations" },
+  { path: "/resources", name: "resources" },
+  { path: "/governance", name: "governance" },
+  { path: "/access", name: "access" },
+  { path: "/resilience?namespace=default", name: "resilience" },
+  { path: "/system", name: "system" },
+  { path: "/audit", name: "audit" },
+  { path: "/applications?namespace=default", name: "applications" },
+  { path: "/cluster/config", name: "cluster-config" },
+  { path: "/yaml/create", name: "yaml-create" },
+];
+
+test.describe("@i18n English console", () => {
+  test.skip(!i18nEnglishDefault, "Run with the Playwright i18n configuration");
+
+  test("@i18n defaults to English, persists both languages, and syncs locale preferences", async ({ page }) => {
+    test.setTimeout(90_000);
+    const preferenceRequests: PreferenceRequest[] = [];
+    await installApiMocks(page, { authenticated: false, preferenceRequests });
+    await page.goto("/login");
+
+    await expect(page.locator("html")).toHaveAttribute("lang", "en");
+    await expect(page.getByRole("heading", { name: "Sign in to Dosh" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Sign in", exact: true })).toBeVisible();
+    expect(await page.evaluate(() => localStorage.getItem("dosh-locale"))).toBeNull();
+
+    await page.getByRole("button", { name: /Switch language/ }).click();
+    await page.getByRole("menuitem", { name: /中文/ }).click();
+    await expect(page.getByRole("heading", { name: "登录控制台" })).toBeVisible();
+    await expect(page.locator("html")).toHaveAttribute("lang", "zh-CN");
+    expect(await page.evaluate(() => localStorage.getItem("dosh-locale"))).toBe("zh-CN");
+
+    await page.getByLabel("用户名").fill("admin");
+    await page.getByLabel("密码").fill("e2e-password");
+    await page.getByRole("button", { name: "登录", exact: true }).click();
+    await expect(page.getByRole("heading", { name: "集群总览" })).toBeVisible();
+    await expect.poll(() => preferenceRequests.some((request) => request.body.locale === "zh-CN"), { timeout: 10_000 }).toBe(true);
+
+    await page.getByRole("button", { name: /切换语言/ }).click();
+    await page.getByRole("menuitem", { name: /English/ }).click();
+    await expect(page.getByRole("heading", { name: "Cluster overview" })).toBeVisible();
+    await expect(page.locator("html")).toHaveAttribute("lang", "en");
+    expect(await page.evaluate(() => localStorage.getItem("dosh-locale"))).toBe("en");
+    await expect.poll(() => preferenceRequests.some((request) => request.body.locale === "en"), { timeout: 10_000 }).toBe(true);
+  });
+
+  test("@i18n English pages fit desktop and do not leak source-language UI copy", async ({ page }) => {
+    test.setTimeout(300_000);
+    await page.addInitScript(() => localStorage.setItem("dosh-locale", "en"));
+    await installApiMocks(page);
+    await page.setViewportSize({ width: 1440, height: 900 });
+
+    for (const route of i18nRoutes) {
+      await page.goto(route.path);
+      await page.locator("main h1").waitFor({ state: "visible" });
+      await waitForVisualStability(page);
+      await expectNoPageOverflow(page, `1440px i18n ${route.name}`);
+      await expectNoHorizontalOverflowInside(page.locator("main"), `1440px i18n ${route.name}`);
+      await expectNoChineseInterfaceText(page, `1440px i18n ${route.name}`);
+    }
+
+    await page.getByRole("button", { name: /Switch language/ }).click();
+    const languageMenu = page.getByRole("menu");
+    await expect(languageMenu).toBeVisible();
+    await expectElementInsideViewport(page, languageMenu, "desktop language menu");
+    await page.keyboard.press("Escape");
+    await expect(languageMenu).toBeHidden();
+  });
+
+  test("@i18n English pages fit mobile and the navigation drawer remains usable", async ({ page }) => {
+    test.setTimeout(600_000);
+    await page.addInitScript(() => localStorage.setItem("dosh-locale", "en"));
+    await installApiMocks(page);
+
+    for (const viewport of [{ width: 390, height: 844 }, { width: 320, height: 720 }]) {
+      await page.setViewportSize(viewport);
+      for (const route of i18nRoutes) {
+        await page.goto(route.path);
+        await page.locator("main h1").waitFor({ state: "visible" });
+        await waitForVisualStability(page);
+        await expectNoPageOverflow(page, `${viewport.width}px i18n ${route.name}`);
+        await expectNoHorizontalOverflowInside(page.locator("main"), `${viewport.width}px i18n ${route.name}`);
+        await expectNoChineseInterfaceText(page, `${viewport.width}px i18n ${route.name}`);
+      }
+
+      await page.goto("/");
+      await page.locator("main h1").waitFor({ state: "visible" });
+      await page.getByRole("button", { name: "Open navigation" }).click();
+      await expect(page.getByRole("link", { name: "Workloads", exact: true })).toBeVisible();
+      await expect(page.getByLabel("Main navigation")).toBeVisible();
+      await page.getByRole("button", { name: "Close navigation", exact: true }).click();
+
+      await page.getByRole("button", { name: /Switch language/ }).click();
+      const languageMenu = page.getByRole("menu");
+      await expectElementInsideViewport(page, languageMenu, `${viewport.width}px language menu`);
+      await page.keyboard.press("Escape");
+    }
+  });
 });

@@ -1,3 +1,4 @@
+import { tr } from "@/lib/i18n";
 import * as React from "react";
 import { cn } from "@/lib/utils";
 
@@ -5,12 +6,12 @@ const Table = React.forwardRef<HTMLTableElement, React.HTMLAttributes<HTMLTableE
   ({ className, ...props }, ref) => (
     <div className="w-full max-w-full">
       <div className="flex items-center justify-between border-b bg-muted/20 px-3 py-2 text-[11px] text-muted-foreground lg:hidden">
-        <span>左右滑动查看完整列</span>
+        <span>{tr("左右滑动查看完整列")}</span>
         <span aria-hidden="true">← →</span>
       </div>
       <div
         role="region"
-        aria-label="可滚动表格"
+        aria-label={tr("可滚动表格")}
         tabIndex={0}
         className="scrollbar-thin relative w-full max-w-full overflow-auto overscroll-x-contain rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
       >
@@ -51,7 +52,7 @@ const TableCell = React.forwardRef<HTMLTableCellElement, React.TdHTMLAttributes<
 TableCell.displayName = "TableCell";
 
 const TableEmpty = ({ colSpan, children }: { colSpan: number; children?: React.ReactNode }) => (
-  <TableRow><TableCell colSpan={colSpan} className="h-40 text-center text-muted-foreground">{children ?? "暂无数据"}</TableCell></TableRow>
+  <TableRow><TableCell colSpan={colSpan} className="h-40 text-center text-muted-foreground">{children ?? tr("暂无数据")}</TableCell></TableRow>
 );
 
 export { Table, TableHeader, TableBody, TableHead, TableRow, TableCell, TableEmpty };

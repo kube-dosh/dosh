@@ -1,3 +1,4 @@
+import { currentLocale, tr } from "@/lib/i18n";
 import type {
   AccessReview,
   AccessTokenIssueInput,
@@ -157,24 +158,24 @@ export class ApiError extends Error {
 }
 
 const problemMessages: Record<string, string> = {
-  unauthorized: "认证失败，请检查凭据或重新登录",
-  forbidden: "没有执行该操作的权限",
-  not_found: "资源不存在或已被删除",
-  conflict: "资源已发生变化，请刷新后重试",
-  already_exists: "资源已存在，请更换名称",
-  dependency_unavailable: "集群服务暂不可用，请稍后重试",
-  dependency_unauthorized: "镜像仓认证失败，请检查镜像仓凭证配置",
-  not_supported: "当前资源或操作不受支持",
-  rate_limited: "操作过于频繁，请稍后重试",
-  stale_cursor: "列表数据已更新，请刷新后重试",
-  internal_error: "服务端处理失败，请稍后重试",
-  request_failed: "请求失败，请稍后重试",
+  unauthorized: tr("认证失败，请检查凭据或重新登录"),
+  forbidden: tr("没有执行该操作的权限"),
+  not_found: tr("资源不存在或已被删除"),
+  conflict: tr("资源已发生变化，请刷新后重试"),
+  already_exists: tr("资源已存在，请更换名称"),
+  dependency_unavailable: tr("集群服务暂不可用，请稍后重试"),
+  dependency_unauthorized: tr("镜像仓认证失败，请检查镜像仓凭证配置"),
+  not_supported: tr("当前资源或操作不受支持"),
+  rate_limited: tr("操作过于频繁，请稍后重试"),
+  stale_cursor: tr("列表数据已更新，请刷新后重试"),
+  internal_error: tr("服务端处理失败，请稍后重试"),
+  request_failed: tr("请求失败，请稍后重试"),
 };
 
 function localizedProblemMessage(problem: Partial<Problem>, status: number): string {
   if (problem.code === "not_supported" && problem.message) return problem.message;
   if (problem.code && problemMessages[problem.code]) return problemMessages[problem.code];
-  return problem.message || `请求失败（HTTP ${status}）`;
+  return problem.message || tr("请求失败（HTTP {{v0}}）", { v0: status });
 }
 
 let csrfToken = "";
@@ -368,6 +369,7 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   if (init.body && !headers.has("Content-Type")) headers.set("Content-Type", "application/json");
   if (method !== "GET" && method !== "HEAD" && csrfToken) headers.set("X-CSRF-Token", csrfToken);
   headers.set("Accept", "application/json");
+  headers.set("Accept-Language", currentLocale());
   const controller = new AbortController();
   const abort = () => controller.abort();
   const timeout = window.setTimeout(abort, 30_000);
@@ -389,15 +391,15 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
     try {
       return (await response.json()) as T;
     } catch {
-      throw new ApiError(response.status, { code: "invalid_response", message: "服务端响应格式无效" });
+      throw new ApiError(response.status, { code: "invalid_response", message: tr("服务端响应格式无效") });
     }
   } catch (error) {
     if (error instanceof ApiError) throw error;
     if (init.signal?.aborted) throw error;
     if (controller.signal.aborted) {
-      throw new ApiError(0, { code: "request_timeout", message: "请求超时，请稍后重试" });
+      throw new ApiError(0, { code: "request_timeout", message: tr("请求超时，请稍后重试") });
     }
-    throw new ApiError(0, { code: "network_error", message: "网络连接失败，请检查网络后重试" });
+    throw new ApiError(0, { code: "network_error", message: tr("网络连接失败，请检查网络后重试") });
   } finally {
     window.clearTimeout(timeout);
     init.signal?.removeEventListener("abort", abort);
@@ -409,7 +411,7 @@ async function listRequest<T>(path: string): Promise<ListResponse<T>> {
 }
 
 async function download(path: string): Promise<{ blob: Blob; filename: string }> {
-  const response = await fetch(path, { credentials: "same-origin", headers: { Accept: "text/csv, application/json" } });
+  const response = await fetch(path, { credentials: "same-origin", headers: { Accept: "text/csv, application/json", "Accept-Language": currentLocale() } });
   if (!response.ok) {
     let problem: Partial<Problem> = {};
     try {

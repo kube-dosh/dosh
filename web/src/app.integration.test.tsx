@@ -218,7 +218,9 @@ const server = setupServer(
   http.get("/api/v1/auth/config", () => HttpResponse.json({ mode: "local", providerName: "", loginURL: "" })),
   http.get("/api/v1/session", () => HttpResponse.json(session)),
   http.get("/api/v1/capabilities", () => HttpResponse.json(session.capabilities)),
+  http.get("/api/v1/resources/:group/:version/:resource/:name/relations", () => HttpResponse.json({ items: [], warnings: [] })),
   http.get("/api/v1/preferences", () => HttpResponse.json({ favorites: [], recent: [], savedViews: {}, hiddenColumns: {} })),
+  http.put("/api/v1/preferences", async ({ request }) => HttpResponse.json(await request.json())),
   http.post("/api/v1/session", () => HttpResponse.json(session)),
   http.delete("/api/v1/session", () => new HttpResponse(null, { status: 204 })),
   http.get("/api/v1/overview", () => HttpResponse.json(overview)),
@@ -486,7 +488,7 @@ describe("dosh application", () => {
     renderRoute("/yaml/create");
 
     expect(await screen.findByRole("heading", { name: "YAML 创建" })).toBeInTheDocument();
-    const dryRun = screen.getByRole("button", { name: "Dry Run" });
+    const dryRun = screen.getByRole("button", { name: "试运行" });
     await waitFor(() => expect(dryRun).toBeEnabled());
     fireEvent.click(dryRun);
 
@@ -516,7 +518,7 @@ describe("dosh application", () => {
     expect(await screen.findByRole("heading", { name: "YAML 创建" })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "组合示例" }));
     expect(await screen.findByText("3 个有效文档")).toBeInTheDocument();
-    const dryRun = screen.getByRole("button", { name: "Dry Run" });
+    const dryRun = screen.getByRole("button", { name: "试运行" });
     await waitFor(() => expect(dryRun).toBeEnabled());
     fireEvent.click(dryRun);
 
@@ -603,8 +605,8 @@ describe("dosh application", () => {
     fireEvent.click(await screen.findByRole("button", { name: "创建命名空间" }));
     const dialog = await screen.findByRole("dialog", { name: "创建命名空间" });
     fireEvent.change(within(dialog).getByLabelText("名称"), { target: { value: "preview" } });
-    fireEvent.change(within(dialog).getByLabelText("Labels"), { target: { value: "team=platform" } });
-    fireEvent.change(within(dialog).getByLabelText("Annotations"), { target: { value: "owner=ops" } });
+    fireEvent.change(within(dialog).getByLabelText("标签"), { target: { value: "team=platform" } });
+    fireEvent.change(within(dialog).getByLabelText("注解"), { target: { value: "owner=ops" } });
     fireEvent.click(within(dialog).getByRole("button", { name: "创建命名空间" }));
 
     await waitFor(() => expect(createBody).toEqual({ name: "preview", labels: { team: "platform" }, annotations: { owner: "ops" } }));
@@ -729,8 +731,8 @@ describe("dosh application", () => {
     fireEvent.click(createButton);
     const dialog = await screen.findByRole("dialog", { name: "创建 PersistentVolume" });
     fireEvent.change(within(dialog).getByLabelText("名称"), { target: { value: "pv-new" } });
-    fireEvent.change(within(dialog).getByLabelText("CSI Driver"), { target: { value: "csi.example.test" } });
-    fireEvent.change(within(dialog).getByLabelText("VolumeHandle"), { target: { value: "vol-new" } });
+    fireEvent.change(within(dialog).getByLabelText("CSI 驱动"), { target: { value: "csi.example.test" } });
+    fireEvent.change(within(dialog).getByLabelText("卷句柄"), { target: { value: "vol-new" } });
     fireEvent.click(within(dialog).getByRole("button", { name: "创建 PersistentVolume" }));
 
     await waitFor(() => expect(body).toMatchObject({
@@ -1183,7 +1185,7 @@ describe("dosh application", () => {
     fireEvent.click(within(container).getByRole("button", { name: "详情与实例" }));
     expect(within(container).getByText("MODE=production")).toBeInTheDocument();
     expect(within(container).getByText("config → /etc/web")).toBeInTheDocument();
-    expect(within(container).getByText("Readiness · httpGet")).toBeInTheDocument();
+    expect(within(container).getByText("就绪探针 · httpGet")).toBeInTheDocument();
     expect(within(container).getByTestId("container-instance")).toHaveTextContent("web-api-abcdef-12345");
 
     fireEvent.click(within(container).getByRole("button", { name: "编辑配置" }));
@@ -1462,7 +1464,7 @@ describe("dosh application", () => {
     fireEvent.change(sidecarName!, { target: { value: "sidecar" } });
 
     fireEvent.click(within(dialog).getByRole("button", { name: "添加 Init Container" }));
-    fireEvent.change(await within(dialog).findByLabelText("Init Container 容器镜像"), { target: { value: "busybox:1.37" } });
+    fireEvent.change(await within(dialog).findByLabelText("初始化容器 容器镜像"), { target: { value: "busybox:1.37" } });
     const initName = dialog.querySelector<HTMLInputElement>("#workload-init-0-container-name");
     expect(initName).not.toBeNull();
     fireEvent.change(initName!, { target: { value: "init-config" } });
@@ -1471,9 +1473,9 @@ describe("dosh application", () => {
     fireEvent.change(initCommand!, { target: { value: "sh\n-c\nwait-for-db" } });
 
     fireEvent.click(within(dialog).getByText("高级调度与 Pod 安全上下文"));
-    fireEvent.change(within(dialog).getByLabelText("PriorityClass"), { target: { value: "high-priority" } });
-    fireEvent.change(within(dialog).getByLabelText("ServiceAccount"), { target: { value: "multi-sa" } });
-    fireEvent.change(within(dialog).getByLabelText("NodeSelector"), { target: { value: "node-pool=gpu" } });
+    fireEvent.change(within(dialog).getByLabelText("优先级类"), { target: { value: "high-priority" } });
+    fireEvent.change(within(dialog).getByLabelText("服务账号"), { target: { value: "multi-sa" } });
+    fireEvent.change(within(dialog).getByLabelText("节点选择器"), { target: { value: "node-pool=gpu" } });
     fireEvent.click(within(dialog).getByRole("button", { name: "添加规则" }));
     fireEvent.change(within(dialog).getByLabelText("标签键"), { target: { value: "topology.kubernetes.io/zone" } });
     fireEvent.change(within(dialog).getByLabelText("值"), { target: { value: "az-a,az-b" } });
@@ -1533,7 +1535,7 @@ describe("dosh application", () => {
     fireEvent.click(within(dialog).getByRole("button", { name: "添加来源" }));
     fireEvent.change(within(dialog).getByLabelText("变量名称"), { target: { value: "TOKEN" } });
     fireEvent.change(within(dialog).getByLabelText("来源名称"), { target: { value: "app-secret" } });
-    fireEvent.change(within(dialog).getByLabelText("Key"), { target: { value: "token" } });
+    fireEvent.change(within(dialog).getByLabelText("键"), { target: { value: "token" } });
 
     const readinessKind = dialog.querySelector<HTMLButtonElement>('[id="containers.0-readinessProbe-kind"]');
     expect(readinessKind).not.toBeNull();
@@ -1549,7 +1551,7 @@ describe("dosh application", () => {
     fireEvent.click(within(dialog).getByText("高级调度与 Pod 安全上下文"));
     fireEvent.change(within(dialog).getByLabelText("RuntimeClass"), { target: { value: "gvisor" } });
     fireEvent.change(within(dialog).getByLabelText("优雅终止（秒）"), { target: { value: "30" } });
-    fireEvent.change(within(dialog).getByLabelText("ImagePullSecrets"), { target: { value: "registry-pull-secret" } });
+    fireEvent.change(within(dialog).getByLabelText("镜像拉取 Secret"), { target: { value: "registry-pull-secret" } });
 
     fireEvent.click(within(dialog).getByRole("button", { name: "下一步" }));
     expect(await within(dialog).findByText(/kind: Deployment/)).toBeInTheDocument();
@@ -1935,7 +1937,7 @@ describe("dosh application", () => {
 
   it("restores and updates Pod detail tabs through the URL", async () => {
     const router = renderRoute("/pods/default/web-abcdef-12345?tab=containers");
-    expect(await screen.findByRole("tab", { name: /实例/ })).toHaveAttribute("aria-selected", "true");
+    expect(await screen.findByRole("tab", { name: /容器/ })).toHaveAttribute("aria-selected", "true");
 
     const logsTab = screen.getByRole("tab", { name: /日志/ });
     fireEvent.mouseDown(logsTab);
@@ -2022,7 +2024,7 @@ describe("dosh application", () => {
     expect(await screen.findByRole("heading", { name: "关联 Service" })).toBeInTheDocument();
     expect(await screen.findByRole("columnheader", { name: "类型" })).toBeInTheDocument();
     expect(await screen.findByRole("columnheader", { name: "访问地址" })).toBeInTheDocument();
-    expect(await screen.findByRole("columnheader", { name: "Endpoint" })).toBeInTheDocument();
+    expect(await screen.findByRole("columnheader", { name: "端点" })).toBeInTheDocument();
     fireEvent.click(await screen.findByRole("button", { name: "配置访问方式" }));
     let dialog = await screen.findByRole("dialog", { name: "配置访问方式" });
     fireEvent.change(within(dialog).getByLabelText("Service 名称"), { target: { value: "web-api-public" } });
@@ -2139,7 +2141,7 @@ describe("dosh application", () => {
     expect(await screen.findByRole("heading", { name: "web" })).toBeInTheDocument();
     expect(await screen.findByRole("cell", { name: "10.244.1.10" })).toBeInTheDocument();
     expect(screen.getByRole("cell", { name: "web-abcdef-12345" })).toBeInTheDocument();
-    expect(screen.getAllByText("Ready").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("就绪").length).toBeGreaterThan(0);
 
     const eventsTab = screen.getByRole("tab", { name: "事件" });
     fireEvent.mouseDown(eventsTab);

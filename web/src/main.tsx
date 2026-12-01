@@ -6,6 +6,7 @@ import { Toaster } from "sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { initializeTheme, ThemeProvider, useTheme } from "@/lib/theme";
 import { router } from "@/router";
+import "@/lib/i18n";
 import "@/index.css";
 
 initializeTheme();

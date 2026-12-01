@@ -1,3 +1,4 @@
+import { tr } from "@/lib/i18n";
 import type {
   AutoscalerSummary,
   ConfigMapSummary,
@@ -86,8 +87,8 @@ function podIssue(pod: PodSummary): boolean {
 
 function names(items: string[], limit = 3): string {
   const unique = Array.from(new Set(items));
-  if (unique.length <= limit) return unique.join("、");
-  return `${unique.slice(0, limit).join("、")} 等 ${unique.length} 项`;
+  if (unique.length <= limit) return unique.join(tr("、"));
+  return tr("{{v0}} 等 {{v1}} 项", { v0: unique.slice(0, limit).join(tr("、")), v1: unique.length });
 }
 
 export function summarizeWorkspace(snapshot: WorkspaceSnapshot): WorkspaceHealth {
@@ -103,25 +104,25 @@ export function summarizeWorkspace(snapshot: WorkspaceSnapshot): WorkspaceHealth
   const issues: string[] = [];
 
   if (unreadyWorkloads.length) {
-    issues.push(`${unreadyWorkloads.length} 个工作负载未就绪：${names(unreadyWorkloads.map((item) => `${item.name} (${item.ready})`))}`);
+    issues.push(tr("{{v0}} 个工作负载未就绪：{{v1}}", { v0: unreadyWorkloads.length, v1: names(unreadyWorkloads.map((item) => `${item.name} (${item.ready})`)) }));
   }
   if (unreadyPods.length) {
-    issues.push(`${unreadyPods.length} 个 Pod 未就绪：${names(unreadyPods.map((item) => `${item.name} (${item.status})`))}`);
+    issues.push(tr("{{v0}} 个 Pod 未就绪：{{v1}}", { v0: unreadyPods.length, v1: names(unreadyPods.map((item) => `${item.name} (${item.status})`)) }));
   }
   if (unhealthyClaims.length) {
-    issues.push(`${unhealthyClaims.length} 个 PVC 处于 Pending 或 Lost：${names(unhealthyClaims.map((item) => item.name))}`);
+    issues.push(tr("{{v0}} 个 PVC 处于 Pending 或 Lost：{{v1}}", { v0: unhealthyClaims.length, v1: names(unhealthyClaims.map((item) => item.name)) }));
   }
   if (blockedBudgets.length) {
-    issues.push(`${blockedBudgets.length} 个 PDB 当前不允许驱逐：${names(blockedBudgets.map((item) => item.name))}`);
+    issues.push(tr("{{v0}} 个 PDB 当前不允许驱逐：{{v1}}", { v0: blockedBudgets.length, v1: names(blockedBudgets.map((item) => item.name)) }));
   }
   if (unavailableAutoscalers.length) {
-    issues.push(`${unavailableAutoscalers.length} 个 HPA 状态不可用：${names(unavailableAutoscalers.map((item) => item.name))}`);
+    issues.push(tr("{{v0}} 个 HPA 状态不可用：{{v1}}", { v0: unavailableAutoscalers.length, v1: names(unavailableAutoscalers.map((item) => item.name)) }));
   }
   if (snapshot.warningEvents.length) {
-    issues.push(`最近有 ${snapshot.warningEvents.length} 条 Warning 事件`);
+    issues.push(tr("最近有 {{v0}} 条 Warning 事件", { v0: snapshot.warningEvents.length }));
   }
   if (snapshot.errors?.length) {
-    issues.push(`部分数据不可用，健康结论可能不完整：${snapshot.errors.join("、")}`);
+    issues.push(tr("部分数据不可用，健康结论可能不完整：{{v0}}", { v0: snapshot.errors.join(tr("、")) }));
   }
 
   const counts: WorkspaceCounts = {
@@ -142,7 +143,7 @@ export function summarizeWorkspace(snapshot: WorkspaceSnapshot): WorkspaceHealth
   if (!snapshot.workloads.length && !activePods.length && !issues.length) {
     return {
       status: "empty",
-      summary: "该命名空间尚未运行工作负载。可从工作负载页面创建应用，或切换到其他命名空间。",
+      summary: tr("该命名空间尚未运行工作负载。可从工作负载页面创建应用，或切换到其他命名空间。"),
       issues,
       counts,
     };
@@ -151,7 +152,7 @@ export function summarizeWorkspace(snapshot: WorkspaceSnapshot): WorkspaceHealth
   if (issues.length) {
     return {
       status: "degraded",
-      summary: `${readyWorkloads}/${snapshot.workloads.length} 个工作负载就绪，${readyPods}/${activePods.length} 个 Pod 就绪；存在 ${issues.length} 项需要关注。`,
+      summary: tr("{{v0}}/{{v1}} 个工作负载就绪，{{v2}}/{{v3}} 个 Pod 就绪；存在 {{v4}} 项需要关注。", { v0: readyWorkloads, v1: snapshot.workloads.length, v2: readyPods, v3: activePods.length, v4: issues.length }),
       issues,
       counts,
     };
@@ -159,7 +160,7 @@ export function summarizeWorkspace(snapshot: WorkspaceSnapshot): WorkspaceHealth
 
   return {
     status: "healthy",
-    summary: `${readyWorkloads}/${snapshot.workloads.length} 个工作负载就绪，${readyPods}/${activePods.length} 个 Pod 就绪；未发现 Warning 事件或未就绪依赖。`,
+    summary: tr("{{v0}}/{{v1}} 个工作负载就绪，{{v2}}/{{v3}} 个 Pod 就绪；未发现 Warning 事件或未就绪依赖。", { v0: readyWorkloads, v1: snapshot.workloads.length, v2: readyPods, v3: activePods.length }),
     issues,
     counts,
   };

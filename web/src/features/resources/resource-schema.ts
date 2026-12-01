@@ -1,3 +1,4 @@
+import { tr } from "@/lib/i18n";
 import type { ResourceSchema } from "@/api/types";
 
 export type SchemaNode = Record<string, unknown>;
@@ -111,12 +112,12 @@ export function validateResourceObject(schema: ResourceSchema, object: ResourceO
 function validateValue(path: string, value: unknown, schema: SchemaNode, definitions: Record<string, SchemaNode> | undefined, depth: number, issues: SchemaIssue[]) {
   if (!schema || depth > 10) return;
   if (value === null) {
-    if (schema.nullable !== true) issues.push({ path, message: "不能为 null" });
+    if (schema.nullable !== true) issues.push({ path, message: tr("不能为 null") });
     return;
   }
   const type = schemaType(schema);
   if (type === "int-or-string") {
-    if (typeof value !== "string" && typeof value !== "number") issues.push({ path, message: "应为整数或字符串" });
+    if (typeof value !== "string" && typeof value !== "number") issues.push({ path, message: tr("应为整数或字符串") });
     return;
   }
   const typeMatches = type === "object" ? isRecord(value)
@@ -126,12 +127,12 @@ function validateValue(path: string, value: unknown, schema: SchemaNode, definit
           : type === "boolean" ? typeof value === "boolean"
             : typeof value === "string";
   if (!typeMatches) {
-    issues.push({ path, message: `类型应为 ${type}` });
+    issues.push({ path, message: tr("类型应为 {{v0}}", { v0: type }) });
     return;
   }
   if (isRecord(value)) {
     for (const required of schemaRequired(schema.required)) {
-      if (!(required in value)) issues.push({ path: `${path}.${required}`, message: "缺少必填字段" });
+      if (!(required in value)) issues.push({ path: `${path}.${required}`, message: tr("缺少必填字段") });
     }
     for (const [name, nestedValue] of Object.entries(value)) {
       const nested = schemaProperties(schema.properties)[name];

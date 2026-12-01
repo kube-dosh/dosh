@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"dosh/internal/domain"
+	"dosh/internal/platform/i18n"
 	"dosh/internal/platform/requestid"
 
 	"github.com/go-chi/chi/v5/middleware"
@@ -298,7 +299,20 @@ func AccessLog(logger *slog.Logger) func(http.Handler) http.Handler {
 }
 
 func JSON(w http.ResponseWriter, status int, value any) {
+	JSONContext(ContextFromWriter(w), w, status, value)
+}
+
+// JSONContext is JSON with an explicit context. Transport adapters that have
+// the request context but not a context-aware writer should use this helper.
+func JSONContext(ctx context.Context, w http.ResponseWriter, status int, value any) {
 	w.Header().Set("Content-Type", "application/json; charset=utf-8")
+	if value != nil && status != http.StatusNoContent {
+		if localized, ok := i18n.LocalizeJSONValue(
+			i18n.FromContext(ctx), i18n.RequestPathFromContext(ctx), value,
+		); ok {
+			value = localized
+		}
+	}
 	w.WriteHeader(status)
 	if value == nil || status == http.StatusNoContent {
 		return
@@ -346,7 +360,7 @@ func Error(w http.ResponseWriter, r *http.Request, err error) {
 	if status == http.StatusInternalServerError {
 		slog.ErrorContext(r.Context(), "request_failed", "error", err, "request_id", requestid.From(r.Context()))
 	}
-	JSON(w, status, problem)
+	JSONContext(r.Context(), w, status, problem)
 }
 
 // ProblemFor maps a domain error to a stable HTTP status and response body.

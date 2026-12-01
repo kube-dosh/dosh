@@ -7,7 +7,7 @@ describe("StatusBadge", () => {
   it("uses the accessible destructive text token for failure states", () => {
     render(<StatusBadge status="Failed" />);
 
-    const badge = screen.getByText("Failed");
+    const badge = screen.getByText("失败");
     expect(badge).toHaveClass("text-destructive-strong");
     expect(badge).not.toHaveClass("text-destructive");
   });

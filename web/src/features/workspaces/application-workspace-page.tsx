@@ -1,3 +1,4 @@
+import { tr } from "@/lib/i18n";
 import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate, useSearch } from "@tanstack/react-router";
@@ -52,9 +53,9 @@ import { workloadCapabilities } from "@/lib/capabilities";
 import { formatAge, formatMemory } from "@/lib/utils";
 
 const healthTone: Record<WorkspaceHealthStatus, { badge: "success" | "warning" | "secondary"; icon: string; label: string }> = {
-  healthy: { badge: "success", icon: "text-success", label: "健康" },
-  degraded: { badge: "warning", icon: "text-warning", label: "需要关注" },
-  empty: { badge: "secondary", icon: "text-muted-foreground", label: "暂无工作负载" },
+  healthy: { badge: "success", icon: "text-success", label: tr("健康") },
+  degraded: { badge: "warning", icon: "text-warning", label: tr("需要关注") },
+  empty: { badge: "secondary", icon: "text-muted-foreground", label: tr("暂无工作负载") },
 };
 
 function CountCard({ label, value, detail, icon: Icon }: { label: string; value: string; detail?: string; icon: typeof Boxes }) {
@@ -76,7 +77,7 @@ function SectionError({ message, onRetry }: { message: string; onRetry: () => vo
   return (
     <div className="flex min-w-0 flex-col gap-3 rounded-md border border-warning/30 bg-warning/5 p-4 text-sm sm:flex-row sm:items-center sm:justify-between">
       <span className="flex min-w-0 items-start gap-2"><AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-warning" /><span className="break-words">{message}</span></span>
-      <Button variant="outline" size="sm" className="shrink-0" onClick={onRetry}><RefreshCw className="h-3.5 w-3.5" />重试</Button>
+      <Button variant="outline" size="sm" className="shrink-0" onClick={onRetry}><RefreshCw className="h-3.5 w-3.5" />{tr("重试")}</Button>
     </div>
   );
 }
@@ -165,7 +166,7 @@ export function ApplicationWorkspacePage() {
     .slice(0, 8), [events.data?.items]);
 
   const sectionErrors = [
-    workloads.isError ? "工作负载" : "",
+    workloads.isError ? tr("工作负载") : "",
     pods.isError ? "Pod" : "",
     services.isError ? "Service" : "",
     ingresses.isError ? "Ingress" : "",
@@ -173,7 +174,7 @@ export function ApplicationWorkspacePage() {
     claims.isError ? "PVC" : "",
     autoscalers.isError ? "HPA" : "",
     disruptionBudgets.isError ? "PDB" : "",
-    events.isError ? "事件" : "",
+    events.isError ? tr("事件") : "",
   ].filter(Boolean);
 
   const health = useMemo(() => summarizeWorkspace({
@@ -196,7 +197,7 @@ export function ApplicationWorkspacePage() {
   const scale = useMutation({
     mutationFn: () => api.scaleWorkload(scaling!.kind.toLowerCase(), scaling!.namespace, scaling!.name, Number(replicas)),
     onSuccess: async () => {
-      toast.success(`${scaling?.name} 副本数已调整为 ${replicas}`);
+      toast.success(tr("{{v0}} 副本数已调整为 {{v1}}", { v0: scaling?.name, v1: replicas }));
       setScaling(undefined);
       await refresh();
     },
@@ -205,7 +206,7 @@ export function ApplicationWorkspacePage() {
   const restart = useMutation({
     mutationFn: () => api.restartWorkload(restarting!.kind.toLowerCase(), restarting!.namespace, restarting!.name),
     onSuccess: async () => {
-      toast.success(`${restarting?.name} 已触发滚动重启`);
+      toast.success(tr("{{v0}} 已触发滚动重启", { v0: restarting?.name }));
       setRestarting(undefined);
       await refresh();
     },
@@ -221,10 +222,10 @@ export function ApplicationWorkspacePage() {
     const kind = workload.kind.toLowerCase();
     const caps = workloadCapabilities(capabilities, kind);
     return [
-      { label: "查看详情", icon: <ExternalLink className="h-4 w-4" />, onSelect: () => void navigate({ to: "/workloads/$kind/$namespace/$name", params: { kind, namespace: workload.namespace, name: workload.name } }) },
-      { label: "查看日志", icon: <FileCode2 className="h-4 w-4" />, onSelect: () => void navigate({ to: "/workloads/$kind/$namespace/$name", params: { kind, namespace: workload.namespace, name: workload.name }, search: { tab: "logs" } }) },
-      { label: "扩缩容", icon: <Minus className="h-4 w-4" />, onSelect: () => openScale(workload), disabled: !caps.scale || !["deployment", "statefulset"].includes(kind) },
-      { label: "滚动重启", icon: <RefreshCw className="h-4 w-4" />, onSelect: () => setRestarting(workload), disabled: !caps.update || ["job", "cronjob"].includes(kind) },
+      { label: tr("查看详情"), icon: <ExternalLink className="h-4 w-4" />, onSelect: () => void navigate({ to: "/workloads/$kind/$namespace/$name", params: { kind, namespace: workload.namespace, name: workload.name } }) },
+      { label: tr("查看日志"), icon: <FileCode2 className="h-4 w-4" />, onSelect: () => void navigate({ to: "/workloads/$kind/$namespace/$name", params: { kind, namespace: workload.namespace, name: workload.name }, search: { tab: "logs" } }) },
+      { label: tr("扩缩容"), icon: <Minus className="h-4 w-4" />, onSelect: () => openScale(workload), disabled: !caps.scale || !["deployment", "statefulset"].includes(kind) },
+      { label: tr("滚动重启"), icon: <RefreshCw className="h-4 w-4" />, onSelect: () => setRestarting(workload), disabled: !caps.update || ["job", "cronjob"].includes(kind) },
     ];
   };
 
@@ -235,8 +236,8 @@ export function ApplicationWorkspacePage() {
   if (!namespace) {
     return (
       <>
-        <PageHeader title="应用工作台" breadcrumb="集群 / 应用工作台" description="围绕命名空间聚合工作负载、Pod、入口、配置、存储、弹性与事件。" actions={<NamespaceSelect value="" onChange={(value) => void navigate({ to: "/applications", search: { ...search, namespace: value }, replace: true })} allowAll={false} ariaLabel="选择应用命名空间" />} />
-        <EmptyState title="选择一个命名空间" description="应用工作台以命名空间为应用边界。选择命名空间后，将在一个页面展示运行状态、依赖与常用运维操作。" />
+        <PageHeader title={tr("应用工作台")} breadcrumb={tr("集群 / 应用工作台")} description={tr("围绕命名空间聚合工作负载、Pod、入口、配置、存储、弹性与事件。")} actions={<NamespaceSelect value="" onChange={(value) => void navigate({ to: "/applications", search: { ...search, namespace: value }, replace: true })} allowAll={false} ariaLabel={tr("选择应用命名空间")} />} />
+        <EmptyState title={tr("选择一个命名空间")} description={tr("应用工作台以命名空间为应用边界。选择命名空间后，将在一个页面展示运行状态、依赖与常用运维操作。")} />
       </>
     );
   }
@@ -244,13 +245,13 @@ export function ApplicationWorkspacePage() {
   return (
     <>
       <PageHeader
-        title={<span className="flex min-w-0 items-center gap-2"><AppWindow className="h-5 w-5 shrink-0 text-muted-foreground" /><span className="truncate">应用工作台</span></span>}
-        breadcrumb="集群 / 应用工作台"
-        description={`以命名空间 ${namespace} 为应用边界，集中查看运行状态、入口、依赖、弹性与最近异常。`}
+        title={<span className="flex min-w-0 items-center gap-2"><AppWindow className="h-5 w-5 shrink-0 text-muted-foreground" /><span className="truncate">{tr("应用工作台")}</span></span>}
+        breadcrumb={tr("集群 / 应用工作台")}
+        description={tr("以命名空间 {{v0}} 为应用边界，集中查看运行状态、入口、依赖、弹性与最近异常。", { v0: namespace })}
         actions={<>
-          <NamespaceSelect value={namespace} onChange={(value) => void navigate({ to: "/applications", search: { ...search, namespace: value }, replace: true })} allowAll={false} ariaLabel="选择应用命名空间" />
-          <Button variant="outline" size="sm" onClick={() => void refresh()} disabled={isFetching}>{isFetching ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />}刷新</Button>
-          <Button variant="outline" size="sm" asChild><Link to="/namespaces/$name" params={{ name: namespace }} search={{}}><FolderTree className="h-4 w-4" />命名空间详情</Link></Button>
+          <NamespaceSelect value={namespace} onChange={(value) => void navigate({ to: "/applications", search: { ...search, namespace: value }, replace: true })} allowAll={false} ariaLabel={tr("选择应用命名空间")} />
+          <Button variant="outline" size="sm" onClick={() => void refresh()} disabled={isFetching}>{isFetching ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />}{tr("刷新")}</Button>
+          <Button variant="outline" size="sm" asChild><Link to="/namespaces/$name" params={{ name: namespace }} search={{}}><FolderTree className="h-4 w-4" />{tr("命名空间详情")}</Link></Button>
         </>}
       />
 
@@ -259,40 +260,40 @@ export function ApplicationWorkspacePage() {
           <div className="flex min-w-0 items-start gap-3">
             <span className="rounded-full bg-muted p-2.5"><HeartPulse className={`h-5 w-5 ${tone.icon}`} /></span>
             <div className="min-w-0">
-              <div className="flex flex-wrap items-center gap-2"><h2 className="text-base font-semibold">命名空间健康</h2><Badge variant={tone.badge}>{tone.label}</Badge></div>
+              <div className="flex flex-wrap items-center gap-2"><h2 className="text-base font-semibold">{tr("命名空间健康")}</h2><Badge variant={tone.badge}>{tone.label}</Badge></div>
               <p className="mt-1 break-words text-sm text-muted-foreground">{health.summary}</p>
               {health.issues.length ? <ul className="mt-3 space-y-1.5 text-sm">{health.issues.map((issue) => <li key={issue} className="flex min-w-0 items-start gap-2"><AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-warning" /><span className="min-w-0 break-words">{issue}</span></li>)}</ul> : null}
             </div>
           </div>
           <div className="grid shrink-0 grid-cols-2 gap-2 text-center sm:grid-cols-3 lg:grid-cols-2">
-            <div className="rounded-md border bg-muted/20 px-3 py-2"><p className="text-[11px] text-muted-foreground">工作负载</p><p className="font-mono text-lg font-semibold">{health.counts.readyWorkloads}/{health.counts.workloads}</p></div>
+            <div className="rounded-md border bg-muted/20 px-3 py-2"><p className="text-[11px] text-muted-foreground">{tr("工作负载")}</p><p className="font-mono text-lg font-semibold">{health.counts.readyWorkloads}/{health.counts.workloads}</p></div>
             <div className="rounded-md border bg-muted/20 px-3 py-2"><p className="text-[11px] text-muted-foreground">Pod</p><p className="font-mono text-lg font-semibold">{health.counts.readyPods}/{health.counts.pods}</p></div>
-            <div className="rounded-md border bg-muted/20 px-3 py-2"><p className="text-[11px] text-muted-foreground">Warning</p><p className="font-mono text-lg font-semibold">{health.counts.warningEvents}</p></div>
-            <div className="rounded-md border bg-muted/20 px-3 py-2"><p className="text-[11px] text-muted-foreground">重启</p><p className="font-mono text-lg font-semibold">{health.counts.restarts}</p></div>
+            <div className="rounded-md border bg-muted/20 px-3 py-2"><p className="text-[11px] text-muted-foreground">{tr("Warning")}</p><p className="font-mono text-lg font-semibold">{health.counts.warningEvents}</p></div>
+            <div className="rounded-md border bg-muted/20 px-3 py-2"><p className="text-[11px] text-muted-foreground">{tr("重启")}</p><p className="font-mono text-lg font-semibold">{health.counts.restarts}</p></div>
           </div>
         </CardContent>
       </Card>
 
-      {sectionErrors.length ? <div className="mb-4"><SectionError message={`部分数据加载失败：${sectionErrors.join("、")}。其他可用数据仍会正常展示。`} onRetry={() => void refresh()} /></div> : null}
+      {sectionErrors.length ? <div className="mb-4"><SectionError message={tr("部分数据加载失败：{{v0}}。其他可用数据仍会正常展示。", { v0: sectionErrors.join(tr("、")) })} onRetry={() => void refresh()} /></div> : null}
 
       <div className="mb-4 grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
-        <CountCard label="工作负载" value={`${health.counts.readyWorkloads}/${health.counts.workloads}`} detail="就绪 / 总数" icon={Boxes} />
-        <CountCard label="Pod" value={`${health.counts.readyPods}/${health.counts.pods}`} detail={`${health.counts.restarts} 次重启`} icon={CircleDot} />
-        <CountCard label="Service" value={String(health.counts.services)} detail="服务入口" icon={Network} />
-        <CountCard label="Ingress" value={String(health.counts.ingresses)} detail="外部路由" icon={Route} />
-        <CountCard label="配置与存储" value={`${health.counts.configMaps}/${health.counts.claims}`} detail="ConfigMap / PVC" icon={Settings2} />
-        <CountCard label="弹性与预算" value={`${health.counts.autoscalers}/${health.counts.disruptionBudgets}`} detail="HPA / PDB" icon={Activity} />
+        <CountCard label={tr("工作负载")} value={`${health.counts.readyWorkloads}/${health.counts.workloads}`} detail={tr("就绪 / 总数")} icon={Boxes} />
+        <CountCard label="Pod" value={`${health.counts.readyPods}/${health.counts.pods}`} detail={tr("{{v0}} 次重启", { v0: health.counts.restarts })} icon={CircleDot} />
+        <CountCard label="Service" value={String(health.counts.services)} detail={tr("服务入口")} icon={Network} />
+        <CountCard label="Ingress" value={String(health.counts.ingresses)} detail={tr("外部路由")} icon={Route} />
+        <CountCard label={tr("配置与存储")} value={`${health.counts.configMaps}/${health.counts.claims}`} detail="ConfigMap / PVC" icon={Settings2} />
+        <CountCard label={tr("弹性与预算")} value={`${health.counts.autoscalers}/${health.counts.disruptionBudgets}`} detail="HPA / PDB" icon={Activity} />
       </div>
 
       <Card className="mb-4">
         <CardHeader className="flex-row items-start justify-between gap-3">
-          <div><CardTitle className="flex items-center gap-2"><Boxes className="h-4 w-4 text-muted-foreground" />工作负载</CardTitle><CardDescription>可直接查看详情、日志、扩缩容或滚动重启。</CardDescription></div>
-          <Button variant="ghost" size="sm" asChild><Link to="/workloads" search={{ namespace }}>查看全部<ExternalLink className="h-3.5 w-3.5" /></Link></Button>
+          <div><CardTitle className="flex items-center gap-2"><Boxes className="h-4 w-4 text-muted-foreground" />{tr("工作负载")}</CardTitle><CardDescription>{tr("可直接查看详情、日志、扩缩容或滚动重启。")}</CardDescription></div>
+          <Button variant="ghost" size="sm" asChild><Link to="/workloads" search={{ namespace }}>{tr("查看全部")}<ExternalLink className="h-3.5 w-3.5" /></Link></Button>
         </CardHeader>
         <CardContent className="px-0 pb-0">
-          {workloads.isLoading ? <div className="flex h-32 items-center justify-center"><Loader2 className="h-5 w-5 animate-spin text-primary" /></div> : workloads.isError ? <div className="px-5 pb-5"><SectionError message="工作负载加载失败。" onRetry={() => void workloads.refetch()} /></div> : workloads.data?.items.length ? (
+          {workloads.isLoading ? <div className="flex h-32 items-center justify-center"><Loader2 className="h-5 w-5 animate-spin text-primary" /></div> : workloads.isError ? <div className="px-5 pb-5"><SectionError message={tr("工作负载加载失败。")} onRetry={() => void workloads.refetch()} /></div> : workloads.data?.items.length ? (
             <Table>
-              <TableHeader><TableRow><TableHead>名称</TableHead><TableHead>类型</TableHead><TableHead>状态</TableHead><TableHead>就绪</TableHead><TableHead>重启</TableHead><TableHead>镜像</TableHead><TableHead>年龄</TableHead><TableHead className="w-14">操作</TableHead></TableRow></TableHeader>
+              <TableHeader><TableRow><TableHead>{tr("名称")}</TableHead><TableHead>{tr("类型")}</TableHead><TableHead>{tr("状态")}</TableHead><TableHead>{tr("就绪")}</TableHead><TableHead>{tr("重启")}</TableHead><TableHead>{tr("镜像")}</TableHead><TableHead>{tr("年龄")}</TableHead><TableHead className="w-14">{tr("操作")}</TableHead></TableRow></TableHeader>
               <TableBody>
                 {workloads.data.items.slice(0, 12).map((workload) => (
                   <TableRow key={`${workload.kind}-${workload.name}`}>
@@ -308,60 +309,60 @@ export function ApplicationWorkspacePage() {
                 ))}
               </TableBody>
             </Table>
-          ) : <div className="px-5 pb-5"><InlineEmpty>该命名空间没有工作负载</InlineEmpty></div>}
-          {(workloads.data?.items.length ?? 0) > 12 ? <p className="border-t px-5 py-3 text-xs text-muted-foreground">当前展示前 12 个工作负载，共 {workloads.data?.meta.total ?? workloads.data?.items.length} 个。</p> : null}
+          ) : <div className="px-5 pb-5"><InlineEmpty>{tr("该命名空间没有工作负载")}</InlineEmpty></div>}
+          {(workloads.data?.items.length ?? 0) > 12 ? <p className="border-t px-5 py-3 text-xs text-muted-foreground">{tr("当前展示前 12 个工作负载，共 {{v0}} 个。", { v0: workloads.data?.meta.total ?? workloads.data?.items.length })}</p> : null}
         </CardContent>
       </Card>
 
       <div className="mb-4 grid min-w-0 gap-4 xl:grid-cols-2">
         <Card className="min-w-0">
-          <CardHeader className="flex-row items-start justify-between gap-3"><div><CardTitle className="flex items-center gap-2"><CircleDot className="h-4 w-4 text-muted-foreground" />Pod 实例</CardTitle><CardDescription>按最近就绪状态快速定位实例。</CardDescription></div><Button variant="ghost" size="sm" asChild><Link to="/pods" search={{ namespace }}>查看全部<ExternalLink className="h-3.5 w-3.5" /></Link></Button></CardHeader>
+          <CardHeader className="flex-row items-start justify-between gap-3"><div><CardTitle className="flex items-center gap-2"><CircleDot className="h-4 w-4 text-muted-foreground" />{tr("Pod 实例")}</CardTitle><CardDescription>{tr("按最近就绪状态快速定位实例。")}</CardDescription></div><Button variant="ghost" size="sm" asChild><Link to="/pods" search={{ namespace }}>{tr("查看全部")}<ExternalLink className="h-3.5 w-3.5" /></Link></Button></CardHeader>
           <CardContent className="px-0 pb-0">
-            {pods.isLoading ? <div className="flex h-28 items-center justify-center"><Loader2 className="h-5 w-5 animate-spin text-primary" /></div> : pods.isError ? <div className="px-5 pb-5"><SectionError message="Pod 加载失败。" onRetry={() => void pods.refetch()} /></div> : pods.data?.items.length ? (
+            {pods.isLoading ? <div className="flex h-28 items-center justify-center"><Loader2 className="h-5 w-5 animate-spin text-primary" /></div> : pods.isError ? <div className="px-5 pb-5"><SectionError message={tr("Pod 加载失败。")} onRetry={() => void pods.refetch()} /></div> : pods.data?.items.length ? (
               <Table>
-                <TableHeader><TableRow><TableHead>名称</TableHead><TableHead>状态</TableHead><TableHead>就绪</TableHead><TableHead>重启</TableHead><TableHead>节点</TableHead></TableRow></TableHeader>
+                <TableHeader><TableRow><TableHead>{tr("名称")}</TableHead><TableHead>{tr("状态")}</TableHead><TableHead>{tr("就绪")}</TableHead><TableHead>{tr("重启")}</TableHead><TableHead>{tr("节点")}</TableHead></TableRow></TableHeader>
                 <TableBody>{pods.data.items.slice(0, 8).map((pod) => <TableRow key={pod.name}><TableCell><Link to="/pods/$namespace/$name" params={{ namespace, name: pod.name }} search={{}} className="font-medium text-primary hover:underline">{pod.name}</Link></TableCell><TableCell><StatusBadge status={pod.status} /></TableCell><TableCell><span className="font-mono text-xs">{pod.ready}</span></TableCell><TableCell><span className="tabular-nums">{pod.restarts}</span></TableCell><TableCell>{pod.node ? <Link to="/nodes/$name" params={{ name: pod.node }} search={{}} className="font-mono text-xs text-primary hover:underline">{pod.node}</Link> : "—"}</TableCell></TableRow>)}</TableBody>
               </Table>
-            ) : <div className="px-5 pb-5"><InlineEmpty>该命名空间没有活跃 Pod</InlineEmpty></div>}
+            ) : <div className="px-5 pb-5"><InlineEmpty>{tr("该命名空间没有活跃 Pod")}</InlineEmpty></div>}
           </CardContent>
         </Card>
 
         <Card className="min-w-0">
-          <CardHeader><CardTitle className="flex items-center gap-2"><AlertTriangle className="h-4 w-4 text-warning" />近期 Warning 事件</CardTitle><CardDescription>按最近发生时间展示，最多 8 条。</CardDescription></CardHeader>
+          <CardHeader><CardTitle className="flex items-center gap-2"><AlertTriangle className="h-4 w-4 text-warning" />{tr("近期 Warning 事件")}</CardTitle><CardDescription>{tr("按最近发生时间展示，最多 8 条。")}</CardDescription></CardHeader>
           <CardContent>
-            {events.isLoading ? <div className="flex h-24 items-center justify-center"><Loader2 className="h-5 w-5 animate-spin text-primary" /></div> : events.isError ? <SectionError message="事件加载失败。" onRetry={() => void events.refetch()} /> : warningEvents.length ? (
+            {events.isLoading ? <div className="flex h-24 items-center justify-center"><Loader2 className="h-5 w-5 animate-spin text-primary" /></div> : events.isError ? <SectionError message={tr("事件加载失败。")} onRetry={() => void events.refetch()} /> : warningEvents.length ? (
               <ul className="space-y-3">{warningEvents.map((event) => <li key={event.uid} className="min-w-0 rounded-md border p-3"><div className="flex min-w-0 flex-wrap items-center justify-between gap-2"><EventObjectLink event={event} /><span className="text-xs text-muted-foreground">{formatAge(event.lastSeen)}</span></div><p className="mt-1 break-words text-xs font-medium text-warning">{event.reason}</p><p className="mt-1 break-words text-xs text-muted-foreground">{event.message || "—"}</p></li>)}</ul>
-            ) : <InlineEmpty>该命名空间最近没有 Warning 事件</InlineEmpty>}
-            <Button variant="ghost" size="sm" className="mt-3 px-0" asChild><Link to="/events" search={{ namespace }}>打开事件中心<ExternalLink className="h-3.5 w-3.5" /></Link></Button>
+            ) : <InlineEmpty>{tr("该命名空间最近没有 Warning 事件")}</InlineEmpty>}
+            <Button variant="ghost" size="sm" className="mt-3 px-0" asChild><Link to="/events" search={{ namespace }}>{tr("打开事件中心")}<ExternalLink className="h-3.5 w-3.5" /></Link></Button>
           </CardContent>
         </Card>
       </div>
 
       <div className="grid min-w-0 gap-4 xl:grid-cols-2">
         <Card className="min-w-0">
-          <CardHeader><CardTitle className="flex items-center gap-2"><Network className="h-4 w-4 text-muted-foreground" />Service 与 Ingress</CardTitle><CardDescription>应用入口和内部访问关系。</CardDescription></CardHeader>
+          <CardHeader><CardTitle className="flex items-center gap-2"><Network className="h-4 w-4 text-muted-foreground" />{tr("Service 与 Ingress")}</CardTitle><CardDescription>{tr("应用入口和内部访问关系。")}</CardDescription></CardHeader>
           <CardContent className="space-y-5">
             <div>
-              <div className="mb-2 flex items-center justify-between gap-2"><h3 className="text-sm font-medium">Service ({health.counts.services})</h3><Button variant="ghost" size="sm" asChild><Link to="/network" search={{ namespace }}>管理<ExternalLink className="h-3.5 w-3.5" /></Link></Button></div>
-              {services.isError ? <SectionError message="Service 加载失败。" onRetry={() => void services.refetch()} /> : services.data?.items.length ? <ul className="space-y-2">{services.data.items.slice(0, 6).map((service) => <li key={service.name} className="flex min-w-0 flex-wrap items-center justify-between gap-2 rounded-md border p-3"><div className="min-w-0"><Link to="/network/services/$namespace/$name" params={{ namespace, name: service.name }} search={{}} className="font-medium text-primary hover:underline">{service.name}</Link><p className="mt-0.5 break-all font-mono text-[11px] text-muted-foreground">{service.type} · {service.clusterIP} · {service.ports.map((port) => `${port.port}/${port.protocol}`).join(", ") || "无端口"}</p></div><Badge variant="outline">{service.endpointCount} endpoints</Badge></li>)}</ul> : <InlineEmpty>没有 Service</InlineEmpty>}
+              <div className="mb-2 flex items-center justify-between gap-2"><h3 className="text-sm font-medium">{tr("Service (")}{health.counts.services})</h3><Button variant="ghost" size="sm" asChild><Link to="/network" search={{ namespace }}>{tr("管理")}<ExternalLink className="h-3.5 w-3.5" /></Link></Button></div>
+              {services.isError ? <SectionError message={tr("Service 加载失败。")} onRetry={() => void services.refetch()} /> : services.data?.items.length ? <ul className="space-y-2">{services.data.items.slice(0, 6).map((service) => <li key={service.name} className="flex min-w-0 flex-wrap items-center justify-between gap-2 rounded-md border p-3"><div className="min-w-0"><Link to="/network/services/$namespace/$name" params={{ namespace, name: service.name }} search={{}} className="font-medium text-primary hover:underline">{service.name}</Link><p className="mt-0.5 break-all font-mono text-[11px] text-muted-foreground">{service.type} · {service.clusterIP} · {service.ports.map((port) => `${port.port}/${port.protocol}`).join(", ") || tr("无端口")}</p></div><Badge variant="outline">{service.endpointCount} {tr("endpoints")}</Badge></li>)}</ul> : <InlineEmpty>{tr("没有 Service")}</InlineEmpty>}
             </div>
             <div>
-              <div className="mb-2 flex items-center justify-between gap-2"><h3 className="text-sm font-medium">Ingress ({health.counts.ingresses})</h3></div>
-              {ingresses.isError ? <SectionError message="Ingress 加载失败。" onRetry={() => void ingresses.refetch()} /> : ingresses.data?.items.length ? <ul className="space-y-2">{ingresses.data.items.slice(0, 6).map((ingress) => <li key={ingress.name} className="min-w-0 rounded-md border p-3"><div className="flex min-w-0 flex-wrap items-center justify-between gap-2"><Link to="/network/ingresses/$namespace/$name" params={{ namespace, name: ingress.name }} search={{}} className="font-medium text-primary hover:underline">{ingress.name}</Link><Badge variant="outline">{ingress.class || "默认 Class"}</Badge></div><p className="mt-1 break-all font-mono text-[11px] text-muted-foreground">{ingress.paths.map((path) => `${path.host || "*"}${path.path} → ${path.service}:${path.port}`).join(" · ") || "未配置路由"}</p></li>)}</ul> : <InlineEmpty>没有 Ingress</InlineEmpty>}
+              <div className="mb-2 flex items-center justify-between gap-2"><h3 className="text-sm font-medium">{tr("Ingress (")}{health.counts.ingresses})</h3></div>
+              {ingresses.isError ? <SectionError message={tr("Ingress 加载失败。")} onRetry={() => void ingresses.refetch()} /> : ingresses.data?.items.length ? <ul className="space-y-2">{ingresses.data.items.slice(0, 6).map((ingress) => <li key={ingress.name} className="min-w-0 rounded-md border p-3"><div className="flex min-w-0 flex-wrap items-center justify-between gap-2"><Link to="/network/ingresses/$namespace/$name" params={{ namespace, name: ingress.name }} search={{}} className="font-medium text-primary hover:underline">{ingress.name}</Link><Badge variant="outline">{ingress.class || tr("默认 Class")}</Badge></div><p className="mt-1 break-all font-mono text-[11px] text-muted-foreground">{ingress.paths.map((path) => `${path.host || "*"}${path.path} → ${path.service}:${path.port}`).join(" · ") || tr("未配置路由")}</p></li>)}</ul> : <InlineEmpty>{tr("没有 Ingress")}</InlineEmpty>}
             </div>
           </CardContent>
         </Card>
 
         <Card className="min-w-0">
-          <CardHeader><CardTitle className="flex items-center gap-2"><Settings2 className="h-4 w-4 text-muted-foreground" />配置、存储与弹性</CardTitle><CardDescription>应用依赖和可用性保护。</CardDescription></CardHeader>
+          <CardHeader><CardTitle className="flex items-center gap-2"><Settings2 className="h-4 w-4 text-muted-foreground" />{tr("配置、存储与弹性")}</CardTitle><CardDescription>{tr("应用依赖和可用性保护。")}</CardDescription></CardHeader>
           <CardContent className="space-y-5">
             <div className="grid min-w-0 gap-3 sm:grid-cols-2">
-              <div className="min-w-0 rounded-md border p-3"><div className="mb-2 flex items-center gap-2 text-sm font-medium"><Settings2 className="h-4 w-4 text-muted-foreground" />ConfigMap</div>{configMaps.isError ? <p className="text-xs text-warning">加载失败</p> : configMaps.data?.items.length ? <ul className="space-y-1.5">{configMaps.data.items.slice(0, 5).map((item) => <li key={item.name} className="min-w-0"><Link to="/configuration" search={{ namespace, tab: "configmaps", q: item.name }} className="block truncate text-sm text-primary hover:underline">{item.name}</Link><span className="text-[11px] text-muted-foreground">{item.keys.length} 个键 · {item.dataBytes} B</span></li>)}</ul> : <p className="text-xs text-muted-foreground">没有 ConfigMap</p>}</div>
-              <div className="min-w-0 rounded-md border p-3"><div className="mb-2 flex items-center gap-2 text-sm font-medium"><Database className="h-4 w-4 text-muted-foreground" />PersistentVolumeClaim</div>{claims.isError ? <p className="text-xs text-warning">加载失败</p> : claims.data?.items.length ? <ul className="space-y-2">{claims.data.items.slice(0, 5).map((claim) => <li key={claim.name} className="min-w-0"><Link to="/storage/claims/$namespace/$name" params={{ namespace, name: claim.name }} search={{}} className="block truncate text-sm text-primary hover:underline">{claim.name}</Link><div className="mt-1 flex flex-wrap items-center gap-1.5"><StatusBadge status={claim.status} /><span className="text-[11px] text-muted-foreground">{formatMemory(claim.capacityBytes)}</span></div></li>)}</ul> : <p className="text-xs text-muted-foreground">没有 PVC</p>}</div>
+              <div className="min-w-0 rounded-md border p-3"><div className="mb-2 flex items-center gap-2 text-sm font-medium"><Settings2 className="h-4 w-4 text-muted-foreground" />ConfigMap</div>{configMaps.isError ? <p className="text-xs text-warning">{tr("加载失败")}</p> : configMaps.data?.items.length ? <ul className="space-y-1.5">{configMaps.data.items.slice(0, 5).map((item) => <li key={item.name} className="min-w-0"><Link to="/configuration" search={{ namespace, tab: "configmaps", q: item.name }} className="block truncate text-sm text-primary hover:underline">{item.name}</Link><span className="text-[11px] text-muted-foreground">{item.keys.length} {tr("个键 ·")} {item.dataBytes} B</span></li>)}</ul> : <p className="text-xs text-muted-foreground">{tr("没有 ConfigMap")}</p>}</div>
+              <div className="min-w-0 rounded-md border p-3"><div className="mb-2 flex items-center gap-2 text-sm font-medium"><Database className="h-4 w-4 text-muted-foreground" />PersistentVolumeClaim</div>{claims.isError ? <p className="text-xs text-warning">{tr("加载失败")}</p> : claims.data?.items.length ? <ul className="space-y-2">{claims.data.items.slice(0, 5).map((claim) => <li key={claim.name} className="min-w-0"><Link to="/storage/claims/$namespace/$name" params={{ namespace, name: claim.name }} search={{}} className="block truncate text-sm text-primary hover:underline">{claim.name}</Link><div className="mt-1 flex flex-wrap items-center gap-1.5"><StatusBadge status={claim.status} /><span className="text-[11px] text-muted-foreground">{formatMemory(claim.capacityBytes)}</span></div></li>)}</ul> : <p className="text-xs text-muted-foreground">{tr("没有 PVC")}</p>}</div>
             </div>
             <div className="grid min-w-0 gap-3 sm:grid-cols-2">
-              <div className="min-w-0 rounded-md border p-3"><div className="mb-2 flex items-center gap-2 text-sm font-medium"><Gauge className="h-4 w-4 text-muted-foreground" />HPA</div>{autoscalers.isError ? <p className="text-xs text-warning">加载失败</p> : autoscalers.data?.items.length ? <ul className="space-y-1.5">{autoscalers.data.items.slice(0, 5).map((item) => <li key={item.name} className="min-w-0"><Link to="/resilience" search={{ namespace, tab: "hpa", q: item.name }} className="block truncate text-sm text-primary hover:underline">{item.name}</Link><span className="block truncate text-[11px] text-muted-foreground">{item.targetKind}/{item.targetName} · {item.currentReplicas}/{item.maxReplicas}</span></li>)}</ul> : <p className="text-xs text-muted-foreground">没有 HPA</p>}</div>
-              <div className="min-w-0 rounded-md border p-3"><div className="mb-2 flex items-center gap-2 text-sm font-medium"><Activity className="h-4 w-4 text-muted-foreground" />PDB</div>{disruptionBudgets.isError ? <p className="text-xs text-warning">加载失败</p> : disruptionBudgets.data?.items.length ? <ul className="space-y-1.5">{disruptionBudgets.data.items.slice(0, 5).map((item) => <li key={item.name} className="min-w-0"><Link to="/resilience" search={{ namespace, tab: "pdb", q: item.name }} className="block truncate text-sm text-primary hover:underline">{item.name}</Link><span className="block truncate text-[11px] text-muted-foreground">允许驱逐 {item.disruptionsAllowed} · 健康 {item.currentHealthy}/{item.expectedPods}</span></li>)}</ul> : <p className="text-xs text-muted-foreground">没有 PDB</p>}</div>
+              <div className="min-w-0 rounded-md border p-3"><div className="mb-2 flex items-center gap-2 text-sm font-medium"><Gauge className="h-4 w-4 text-muted-foreground" />HPA</div>{autoscalers.isError ? <p className="text-xs text-warning">{tr("加载失败")}</p> : autoscalers.data?.items.length ? <ul className="space-y-1.5">{autoscalers.data.items.slice(0, 5).map((item) => <li key={item.name} className="min-w-0"><Link to="/resilience" search={{ namespace, tab: "hpa", q: item.name }} className="block truncate text-sm text-primary hover:underline">{item.name}</Link><span className="block truncate text-[11px] text-muted-foreground">{item.targetKind}/{item.targetName} · {item.currentReplicas}/{item.maxReplicas}</span></li>)}</ul> : <p className="text-xs text-muted-foreground">{tr("没有 HPA")}</p>}</div>
+              <div className="min-w-0 rounded-md border p-3"><div className="mb-2 flex items-center gap-2 text-sm font-medium"><Activity className="h-4 w-4 text-muted-foreground" />PDB</div>{disruptionBudgets.isError ? <p className="text-xs text-warning">{tr("加载失败")}</p> : disruptionBudgets.data?.items.length ? <ul className="space-y-1.5">{disruptionBudgets.data.items.slice(0, 5).map((item) => <li key={item.name} className="min-w-0"><Link to="/resilience" search={{ namespace, tab: "pdb", q: item.name }} className="block truncate text-sm text-primary hover:underline">{item.name}</Link><span className="block truncate text-[11px] text-muted-foreground">{tr("允许驱逐")} {item.disruptionsAllowed} {tr("· 健康")} {item.currentHealthy}/{item.expectedPods}</span></li>)}</ul> : <p className="text-xs text-muted-foreground">{tr("没有 PDB")}</p>}</div>
             </div>
           </CardContent>
         </Card>
@@ -369,14 +370,14 @@ export function ApplicationWorkspacePage() {
 
       <Dialog open={Boolean(scaling)} onOpenChange={(open) => { if (!open) setScaling(undefined); }}>
         <DialogContent className="max-w-md">
-          <DialogHeader><DialogTitle>调整副本数</DialogTitle><DialogDescription>{scaling?.namespace}/{scaling?.name} · 当前期望副本数 {scaling?.desired}</DialogDescription></DialogHeader>
-          <div className="space-y-2"><Label htmlFor="workspace-replicas">期望副本数</Label><Input id="workspace-replicas" inputMode="numeric" value={replicas} onChange={(event) => setReplicas(event.target.value)} /></div>
-          <DialogFooter><Button variant="outline" onClick={() => setScaling(undefined)} disabled={scale.isPending}>取消</Button><Button onClick={() => scale.mutate()} disabled={scale.isPending || !/^\d+$/.test(replicas) || Number(replicas) > 10000}>{scale.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : null}确认调整</Button></DialogFooter>
+          <DialogHeader><DialogTitle>{tr("调整副本数")}</DialogTitle><DialogDescription>{scaling?.namespace}/{scaling?.name} {tr("· 当前期望副本数")} {scaling?.desired}</DialogDescription></DialogHeader>
+          <div className="space-y-2"><Label htmlFor="workspace-replicas">{tr("期望副本数")}</Label><Input id="workspace-replicas" inputMode="numeric" value={replicas} onChange={(event) => setReplicas(event.target.value)} /></div>
+          <DialogFooter><Button variant="outline" onClick={() => setScaling(undefined)} disabled={scale.isPending}>{tr("取消")}</Button><Button onClick={() => scale.mutate()} disabled={scale.isPending || !/^\d+$/.test(replicas) || Number(replicas) > 10000}>{scale.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : null}{tr("确认调整")}</Button></DialogFooter>
         </DialogContent>
       </Dialog>
 
       <AlertDialog open={Boolean(restarting)} onOpenChange={(open) => { if (!open) setRestarting(undefined); }}>
-        <AlertDialogContent><AlertDialogHeader><AlertDialogTitle>滚动重启 {restarting?.name}？</AlertDialogTitle><AlertDialogDescription>将更新 Pod 模板注解并逐步替换实例。服务可用性取决于副本数与探针配置。</AlertDialogDescription></AlertDialogHeader><AlertDialogFooter><AlertDialogCancel disabled={restart.isPending}>取消</AlertDialogCancel><AlertDialogAction onClick={(event) => { event.preventDefault(); restart.mutate(); }} disabled={restart.isPending}>{restart.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : null}确认重启</AlertDialogAction></AlertDialogFooter></AlertDialogContent>
+        <AlertDialogContent><AlertDialogHeader><AlertDialogTitle>{tr("滚动重启")} {restarting?.name}{tr("？")}</AlertDialogTitle><AlertDialogDescription>{tr("将更新 Pod 模板注解并逐步替换实例。服务可用性取决于副本数与探针配置。")}</AlertDialogDescription></AlertDialogHeader><AlertDialogFooter><AlertDialogCancel disabled={restart.isPending}>{tr("取消")}</AlertDialogCancel><AlertDialogAction onClick={(event) => { event.preventDefault(); restart.mutate(); }} disabled={restart.isPending}>{restart.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : null}{tr("确认重启")}</AlertDialogAction></AlertDialogFooter></AlertDialogContent>
       </AlertDialog>
     </>
   );

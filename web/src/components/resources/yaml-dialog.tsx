@@ -1,3 +1,4 @@
+import { tr } from "@/lib/i18n";
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import CodeMirror from "@uiw/react-codemirror";
@@ -37,7 +38,7 @@ export function YamlPanel({ type, name, namespace, height = "58vh", readOnly = f
   const apply = useMutation({
     mutationFn: (dryRun: boolean) => api.applyYAML(value, undefined, dryRun),
     onSuccess: async (_, dryRun) => {
-      toast.success(dryRun ? "Dry Run 校验通过" : "YAML 已应用");
+      toast.success(dryRun ? tr("Dry Run 校验通过") : tr("YAML 已应用"));
       setEditing(false);
       await queryClient.invalidateQueries({ queryKey: ["yaml", type, namespace, name] });
     },
@@ -52,7 +53,7 @@ export function YamlPanel({ type, name, namespace, height = "58vh", readOnly = f
         <p className="text-sm text-muted-foreground">{type}{namespace ? ` · ${namespace}` : ""}</p>
         {canEdit ? (
           <Button variant="outline" size="sm" className="ml-auto" onClick={() => setEditing((current) => !current)}>
-            {editing ? <RotateCcw className="h-3.5 w-3.5" /> : <Pencil className="h-3.5 w-3.5" />}{editing ? "取消编辑" : "编辑"}
+            {editing ? <RotateCcw className="h-3.5 w-3.5" /> : <Pencil className="h-3.5 w-3.5" />}{editing ? tr("取消编辑") : tr("编辑")}
           </Button>
         ) : null}
       </div>
@@ -61,8 +62,8 @@ export function YamlPanel({ type, name, namespace, height = "58vh", readOnly = f
       </div>
       {editing ? (
         <div className="flex justify-end gap-2">
-          <Button variant="outline" onClick={() => apply.mutate(true)} disabled={apply.isPending}><CheckCircle2 className="h-4 w-4" />Dry Run</Button>
-          <Button onClick={() => apply.mutate(false)} disabled={apply.isPending}>{apply.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}应用</Button>
+          <Button variant="outline" onClick={() => apply.mutate(true)} disabled={apply.isPending}><CheckCircle2 className="h-4 w-4" />{tr("Dry Run")}</Button>
+          <Button onClick={() => apply.mutate(false)} disabled={apply.isPending}>{apply.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}{tr("应用")}</Button>
         </div>
       ) : null}
     </div>
@@ -84,7 +85,7 @@ export function YamlDialog({ open, onOpenChange, type, name, namespace, readOnly
           <div className="flex items-start justify-between gap-4 pr-6">
             <div>
               <DialogTitle className="flex items-center gap-2"><FileCode2 className="h-5 w-5 text-primary" />{name}</DialogTitle>
-              <DialogDescription>{type}{namespace ? ` · ${namespace}` : ""} · {readOnly ? "只读 YAML 视图" : "可编辑 YAML"}</DialogDescription>
+              <DialogDescription>{type}{namespace ? ` · ${namespace}` : ""} · {readOnly ? tr("只读 YAML 视图") : tr("可编辑 YAML")}</DialogDescription>
             </div>
           </div>
         </DialogHeader>

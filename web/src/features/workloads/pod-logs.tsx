@@ -1,3 +1,4 @@
+import { tr } from "@/lib/i18n";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "@/api/client";
@@ -22,12 +23,12 @@ export function PodLogs({ pods, emptyMessage }: {
     <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-3">
         <Select value={`${pod.namespace}/${pod.name}`} onValueChange={setSelectedKey}>
-          <SelectTrigger className="w-96 max-w-full" aria-label="选择实例查看日志"><SelectValue /></SelectTrigger>
+          <SelectTrigger className="w-96 max-w-full" aria-label={tr("选择实例查看日志")}><SelectValue /></SelectTrigger>
           <SelectContent>{pods.map((item) => <SelectItem key={`${item.namespace}/${item.name}`} value={`${item.namespace}/${item.name}`}>{item.namespace}/{item.name} · {item.status}</SelectItem>)}</SelectContent>
         </Select>
-        <span className="text-xs text-muted-foreground">日志按实例查看，避免混合多个容器的输出。</span>
+        <span className="text-xs text-muted-foreground">{tr("日志按实例查看，避免混合多个容器的输出。")}</span>
       </div>
-      {detail.isLoading ? <LoadingState label="正在加载实例容器" /> : detail.isError ? <ErrorState error={detail.error} onRetry={() => void detail.refetch()} /> : detail.data ? <LogViewer namespace={pod.namespace} name={pod.name} containers={detail.data.containers} /> : null}
+      {detail.isLoading ? <LoadingState label={tr("正在加载实例容器")} /> : detail.isError ? <ErrorState error={detail.error} onRetry={() => void detail.refetch()} /> : detail.data ? <LogViewer namespace={pod.namespace} name={pod.name} containers={detail.data.containers} /> : null}
     </div>
   );
 }

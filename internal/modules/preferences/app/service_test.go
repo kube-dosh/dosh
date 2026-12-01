@@ -81,3 +81,16 @@ func TestPreferencesSaveSetsUpdatedAt(t *testing.T) {
 		t.Fatalf("saved = %#v saves=%d", saved, repository.saves)
 	}
 }
+
+func TestPreferencesValidateLocale(t *testing.T) {
+	service := New(&fakePreferencesRepository{}, nil)
+	actor := domain.Actor{Username: "alice"}
+	for _, locale := range []string{"", "en", "zh-CN"} {
+		if _, err := service.Save(context.Background(), actor, domain.UserPreferences{Locale: locale}); err != nil {
+			t.Fatalf("locale %q error = %v", locale, err)
+		}
+	}
+	if _, err := service.Save(context.Background(), actor, domain.UserPreferences{Locale: "fr"}); !errors.Is(err, domain.ErrInvalid) {
+		t.Fatalf("unsupported locale error = %v", err)
+	}
+}

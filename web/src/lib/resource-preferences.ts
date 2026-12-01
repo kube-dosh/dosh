@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from "react";
 import type { UserPreferences } from "@/api/types";
+import { currentLocale, isSupportedLocale, LOCALE_STORAGE_KEY, persistLocale } from "@/lib/i18n";
 
 export interface RecentResource {
   path: string;
@@ -148,6 +149,7 @@ export function setHiddenResourceColumns(key: string, columns: string[]) {
 
 export function resourcePreferencesSnapshot(): UserPreferences {
   return {
+    locale: currentLocale(),
     favorites: favoriteResourceTypes(),
     recent: recentResources(50),
     savedViews: viewsByResource(),
@@ -158,6 +160,17 @@ export function resourcePreferencesSnapshot(): UserPreferences {
 
 export function mergeServerResourcePreferences(preferences: UserPreferences) {
   if (typeof window === "undefined") return;
+  let hasLocalLocale = false;
+  try {
+    hasLocalLocale = window.localStorage.getItem(LOCALE_STORAGE_KEY) !== null;
+  } catch {
+    // Storage may be unavailable; server preferences still merge below.
+  }
+  if (!hasLocalLocale && isSupportedLocale(preferences.locale)) {
+    persistLocale(preferences.locale);
+    window.location.reload();
+    return;
+  }
   const favorites = [...new Set([...favoriteResourceTypes(), ...(preferences.favorites ?? [])])].filter((item) => typeof item === "string" && item.length <= 253).sort();
   const recent = [...recentResources(50), ...(preferences.recent ?? [])]
     .filter((item): item is RecentResource => Boolean(item && typeof item.path === "string" && item.path.startsWith("/") && typeof item.title === "string" && typeof item.visitedAt === "number"))

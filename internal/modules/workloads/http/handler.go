@@ -18,6 +18,7 @@ import (
 	"dosh/internal/domain"
 	workloadsapp "dosh/internal/modules/workloads/app"
 	"dosh/internal/platform/httpx"
+	"dosh/internal/platform/i18n"
 	"dosh/internal/platform/requestid"
 
 	"github.com/go-chi/chi/v5"
@@ -616,7 +617,7 @@ func (h *Handler) WorkloadLogs(w stdhttp.ResponseWriter, r *stdhttp.Request) {
 	flusher, _ := w.(stdhttp.Flusher)
 	encoder := json.NewEncoder(w)
 	for _, warning := range streams.Warnings {
-		if err := encoder.Encode(logStreamFrame{Type: "warning", Message: warning, Code: "partial_stream"}); err != nil {
+		if err := encoder.Encode(logStreamFrame{Type: "warning", Message: i18n.T(r.Context(), warning), Code: "partial_stream"}); err != nil {
 			return
 		}
 		if flusher != nil {
@@ -846,7 +847,7 @@ func (h *Handler) Terminal(w stdhttp.ResponseWriter, r *stdhttp.Request) {
 				case now := <-ticker.C:
 					reason, message := governor.expired(now)
 					if reason != "" {
-						terminate(reason, message)
+						terminate(reason, i18n.T(r.Context(), message))
 						return
 					}
 				}
@@ -860,7 +861,7 @@ func (h *Handler) Terminal(w stdhttp.ResponseWriter, r *stdhttp.Request) {
 					now := time.Now()
 					governor.touch(now)
 					if !governor.accountOutput(now, count) {
-						terminate("output_limit", "终端输出超过服务端限额，会话已自动关闭。请缩小命令输出范围后重新连接。")
+						terminate("output_limit", i18n.T(r.Context(), "终端输出超过服务端限额，会话已自动关闭。请缩小命令输出范围后重新连接。"))
 						return
 					}
 					if !send(terminalMessage{Type: "output", Data: base64.StdEncoding.EncodeToString(buffer[:count])}) {
@@ -869,7 +870,7 @@ func (h *Handler) Terminal(w stdhttp.ResponseWriter, r *stdhttp.Request) {
 				}
 				if err != nil {
 					waitErr := session.Wait()
-					message := "会话已结束"
+					message := i18n.T(r.Context(), "会话已结束")
 					if waitErr != nil {
 						message = waitErr.Error()
 					}
@@ -881,18 +882,18 @@ func (h *Handler) Terminal(w stdhttp.ResponseWriter, r *stdhttp.Request) {
 		for {
 			var message terminalMessage
 			if err := websocket.JSON.Receive(conn, &message); err != nil {
-				terminate("client_disconnect", "客户端已断开终端连接。")
+				terminate("client_disconnect", i18n.T(r.Context(), "客户端已断开终端连接。"))
 				return
 			}
 			switch message.Type {
 			case "input":
 				data, err := base64.StdEncoding.DecodeString(message.Data)
 				if err != nil {
-					_ = send(terminalMessage{Type: "error", Message: "输入编码无效"})
+					_ = send(terminalMessage{Type: "error", Message: i18n.T(r.Context(), "输入编码无效")})
 					continue
 				}
 				if len(data) > 8192 {
-					_ = send(terminalMessage{Type: "error", Message: "单次输入过大"})
+					_ = send(terminalMessage{Type: "error", Message: i18n.T(r.Context(), "单次输入过大")})
 					continue
 				}
 				governor.touch(time.Now())

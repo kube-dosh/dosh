@@ -1,3 +1,4 @@
+import { tr } from "@/lib/i18n";
 import { useMemo, useState } from "react";
 import { Plus, Search } from "lucide-react";
 import { parse, stringify } from "yaml";
@@ -26,7 +27,7 @@ export function SchemaResourceForm({ schema, object, namespaced, issues, disable
   if (!schema || schema.source !== "openapi-v2" || Object.keys(properties).length === 0) {
     return (
       <div className="rounded-md border border-dashed px-4 py-8 text-center text-sm text-muted-foreground">
-        当前资源类型没有可用的 OpenAPI Schema。请切换到 YAML 模式编辑；API Server Dry Run 仍是最终校验依据。
+        {tr("当前资源类型没有可用的 OpenAPI Schema。请切换到 YAML 模式编辑；API Server Dry Run 仍是最终校验依据。")}
       </div>
     );
   }
@@ -38,11 +39,11 @@ export function SchemaResourceForm({ schema, object, namespaced, issues, disable
   return (
     <div className="min-w-0 space-y-5">
       <section className="min-w-0 rounded-lg border p-3 sm:p-4" aria-labelledby="schema-form-identity">
-        <h3 id="schema-form-identity" className="mb-3 text-sm font-semibold">基本信息</h3>
+        <h3 id="schema-form-identity" className="mb-3 text-sm font-semibold">{tr("基本信息")}</h3>
         <div className="grid min-w-0 gap-4 sm:grid-cols-2">
           <SchemaTextInput
             path="metadata.name"
-            label="名称"
+            label={tr("名称")}
             required
             value={typeof metadata.name === "string" ? metadata.name : ""}
             issue={issues.find((item) => item.path === "$.metadata.name")}
@@ -52,7 +53,7 @@ export function SchemaResourceForm({ schema, object, namespaced, issues, disable
           {namespaced ? (
             <SchemaTextInput
               path="metadata.namespace"
-              label="命名空间"
+              label={tr("命名空间")}
               required
               value={typeof metadata.namespace === "string" ? metadata.namespace : ""}
               issue={issues.find((item) => item.path === "$.metadata.namespace")}
@@ -69,13 +70,13 @@ export function SchemaResourceForm({ schema, object, namespaced, issues, disable
       {rootNames.length ? (
         <section className="min-w-0 rounded-lg border p-3 sm:p-4" aria-labelledby="schema-form-fields">
           <div className="mb-3 flex min-w-0 flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-            <h3 id="schema-form-fields" className="text-sm font-semibold">资源字段</h3>
+            <h3 id="schema-form-fields" className="text-sm font-semibold">{tr("资源字段")}</h3>
             <div className="relative w-full sm:w-64">
               <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
-              <Input value={fieldFilter} onChange={(event) => setFieldFilter(event.target.value)} placeholder="搜索字段名或说明" aria-label="搜索 Schema 字段" className="h-8 pl-8 text-xs" />
+              <Input value={fieldFilter} onChange={(event) => setFieldFilter(event.target.value)} placeholder={tr("搜索字段名或说明")} aria-label={tr("搜索 Schema 字段")} className="h-8 pl-8 text-xs" />
             </div>
           </div>
-          {filter ? <p className="mb-3 text-xs text-muted-foreground">匹配 {rootNames.length} 个顶层字段；嵌套字段会按名称和说明过滤。</p> : null}
+          {filter ? <p className="mb-3 text-xs text-muted-foreground">{tr("匹配")} {rootNames.length} {tr("个顶层字段；嵌套字段会按名称和说明过滤。")}</p> : null}
           <div className="min-w-0 space-y-4">
             {rootNames.map((name) => (
               <SchemaField
@@ -101,7 +102,7 @@ export function SchemaResourceForm({ schema, object, namespaced, issues, disable
             onAdd={(name) => onChange(setObjectPath(object, [name], defaultValueForSchema(properties[name], definitions)))}
           /> : null}
         </section>
-      ) : filter ? <p className="rounded-md border border-dashed px-4 py-8 text-center text-sm text-muted-foreground">没有匹配“{fieldFilter}”的 Schema 字段。</p> : null}
+      ) : filter ? <p className="rounded-md border border-dashed px-4 py-8 text-center text-sm text-muted-foreground">{tr("没有匹配“")}{fieldFilter}{tr("”的 Schema 字段。")}</p> : null}
     </div>
   );
 }
@@ -137,7 +138,7 @@ function SchemaField({ name, path, schema, value, required, definitions, issues,
         <legend className="px-1 text-sm font-medium">{label}{required ? <span className="ml-1 text-destructive-strong" aria-hidden="true">*</span> : null}</legend>
         {resolved.description ? <p className="mb-3 text-xs leading-5 text-muted-foreground">{String(resolved.description)}</p> : null}
         {Object.keys(nestedProperties).length === 0 ? (
-          <p className="text-xs text-muted-foreground">该对象由服务器定义，当前 Schema 未暴露固定字段；可切换到 YAML 模式补充。</p>
+          <p className="text-xs text-muted-foreground">{tr("该对象由服务器定义，当前 Schema 未暴露固定字段；可切换到 YAML 模式补充。")}</p>
         ) : (
           <div className="min-w-0 space-y-3">
             {visible.map((key) => (
@@ -236,7 +237,7 @@ function SchemaField({ name, path, schema, value, required, definitions, issues,
           aria-invalid={Boolean(issue)}
           onChange={(event) => onChange(event.target.value)}
         >
-          <option value="">请选择</option>
+          <option value="">{tr("请选择")}</option>
           {options.map((option) => <option key={option} value={option}>{option}</option>)}
         </select>
         <SchemaDescription description={resolved.description} />
@@ -302,7 +303,7 @@ function ArrayOrFreeformField({ path, label, required, value, issue, disabled, d
       setParseError("");
       onChange(parsed);
     } catch (error) {
-      setParseError(error instanceof Error ? error.message : "YAML 解析失败");
+      setParseError(error instanceof Error ? error.message : tr("YAML 解析失败"));
     }
   };
   return (
@@ -318,7 +319,7 @@ function ArrayOrFreeformField({ path, label, required, value, issue, disabled, d
         aria-describedby={issue || parseError ? `${id}-error` : undefined}
         onChange={(event) => update(event.target.value)}
       />
-      <p className="text-xs text-muted-foreground">数组或自由格式值使用 YAML/JSON 语法；留空表示移除。</p>
+      <p className="text-xs text-muted-foreground">{tr("数组或自由格式值使用 YAML/JSON 语法；留空表示移除。")}</p>
       <SchemaDescription description={description} />
       {parseError ? <p id={`${id}-error`} role="alert" className="text-xs text-destructive-strong">{parseError}</p> : <SchemaIssueText path={path} issue={issue} />}
     </div>
@@ -336,12 +337,12 @@ function OptionalFieldAdder({ properties, present, disabled, onAdd }: {
   return (
     <div className="mt-3 flex min-w-0 flex-col gap-2 sm:flex-row sm:items-center">
       <Select value="" disabled={disabled} onValueChange={onAdd}>
-        <SelectTrigger className="h-8 w-full min-w-0 text-xs sm:w-64" aria-label="添加可选字段"><Plus className="mr-2 h-3.5 w-3.5 shrink-0" /><SelectValue placeholder="添加可选字段" /></SelectTrigger>
+        <SelectTrigger className="h-8 w-full min-w-0 text-xs sm:w-64" aria-label={tr("添加可选字段")}><Plus className="mr-2 h-3.5 w-3.5 shrink-0" /><SelectValue placeholder={tr("添加可选字段")} /></SelectTrigger>
         <SelectContent>
           {available.map((name) => <SelectItem key={name} value={name}>{name}</SelectItem>)}
         </SelectContent>
       </Select>
-      <span className="text-xs text-muted-foreground">仅列出当前 Schema 定义的可选字段</span>
+      <span className="text-xs text-muted-foreground">{tr("仅列出当前 Schema 定义的可选字段")}</span>
     </div>
   );
 }
@@ -401,5 +402,5 @@ function formatUnknownForEditor(value: unknown): string {
 }
 
 export function schemaIssueSummary(issues: SchemaIssue[]): string {
-  return issues.slice(0, 4).map((issue) => `${issue.path} ${issue.message}`).join("；") + (issues.length > 4 ? `；另有 ${issues.length - 4} 项` : "");
+  return issues.slice(0, 4).map((issue) => `${issue.path} ${issue.message}`).join(tr("；")) + (issues.length > 4 ? tr("；另有 {{v0}} 项", { v0: issues.length - 4 }) : "");
 }

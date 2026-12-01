@@ -28,6 +28,7 @@ import (
 	yamlhttp "dosh/internal/modules/yaml/http"
 	"dosh/internal/platform/config"
 	"dosh/internal/platform/httpx"
+	"dosh/internal/platform/i18n"
 	"dosh/internal/platform/kube"
 
 	"github.com/go-chi/chi/v5"
@@ -63,6 +64,7 @@ type routerDependencies struct {
 func buildRouter(deps routerDependencies) (stdhttp.Handler, error) {
 	router := chi.NewRouter()
 	router.Use(httpx.RequestID)
+	router.Use(i18n.Middleware)
 	router.Use(httpx.RequestIDContext)
 	router.Use(middleware.Recoverer)
 	router.Use(httpx.SecurityHeaders)
@@ -70,6 +72,7 @@ func buildRouter(deps routerDependencies) (stdhttp.Handler, error) {
 	router.Use(httpx.SameOrigin)
 	router.Use(httpx.AccessLog(deps.logger))
 	router.Use(middleware.Compress(5, "text/html", "text/css", "application/json", "application/javascript", "text/plain"))
+	router.Use(httpx.WithRequestContext)
 
 	router.Get("/healthz", func(w stdhttp.ResponseWriter, r *stdhttp.Request) {
 		httpx.JSON(w, stdhttp.StatusOK, map[string]string{"status": "ok"})

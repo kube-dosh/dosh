@@ -1,3 +1,4 @@
+import { tr } from "@/lib/i18n";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Stethoscope } from "lucide-react";
@@ -5,7 +6,7 @@ import { api } from "@/api/client";
 import { Button } from "@/components/ui/button";
 import { DiagnosisDialog } from "@/features/diagnostics/diagnosis-dialog";
 
-export function DiagnoseButton({ kind, name, namespace, label = "一键诊断" }: {
+export function DiagnoseButton({ kind, name, namespace, label = tr("一键诊断") }: {
   kind: string;
   name: string;
   namespace?: string;

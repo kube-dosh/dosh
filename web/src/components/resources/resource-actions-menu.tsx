@@ -1,3 +1,4 @@
+import { tr } from "@/lib/i18n";
 import type { ReactNode } from "react";
 import { MoreHorizontal } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -19,7 +20,7 @@ export function ResourceActionsMenu({ resource, actions }: { resource: string; a
     <div data-row-action onClick={(event) => event.stopPropagation()} onKeyDown={(event) => event.stopPropagation()}>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button variant="ghost" size="icon-sm" aria-label={`操作 ${resource}`}>
+          <Button variant="ghost" size="icon-sm" aria-label={tr("操作 {{v0}}", { v0: resource })}>
             <MoreHorizontal className="h-4 w-4" />
           </Button>
         </DropdownMenuTrigger>

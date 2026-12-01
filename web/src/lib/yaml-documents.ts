@@ -1,3 +1,4 @@
+import { tr } from "@/lib/i18n";
 import { isMap, parseAllDocuments } from "yaml";
 
 const maxYAMLBytes = 1024 * 1024;
@@ -85,7 +86,7 @@ function targetFromDocument(document: ReturnType<typeof parseAllDocuments>[numbe
 export function inspectYAMLDocuments(source: string): YAMLInspection {
   const sourceBytes = new TextEncoder().encode(source).length;
   if (sourceBytes > maxYAMLBytes) {
-    return { documents: [], errors: [`YAML 清单不能超过 1 MiB（当前 ${(sourceBytes / 1024 / 1024).toFixed(2)} MiB）`] };
+    return { documents: [], errors: [tr("YAML 清单不能超过 1 MiB（当前 {{v0}} MiB）", { v0: (sourceBytes / 1024 / 1024).toFixed(2) })] };
   }
   const parsed = parseAllDocuments(source, { prettyErrors: true, uniqueKeys: true });
   const documents: ParsedYAMLDocument[] = [];
@@ -94,43 +95,43 @@ export function inspectYAMLDocuments(source: string): YAMLInspection {
 
   parsed.forEach((document, parsedIndex) => {
     if (document.errors.length > 0) {
-      document.errors.forEach((error) => errors.push(`文档 ${parsedIndex + 1}：${error.message}`));
+      document.errors.forEach((error) => errors.push(tr("文档 {{v0}}：{{v1}}", { v0: parsedIndex + 1, v1: error.message })));
       return;
     }
     if (document.contents === null) return;
     const target = targetFromDocument(document);
     if (!target) {
-      errors.push(`文档 ${parsedIndex + 1}：根节点必须是 YAML 对象`);
+      errors.push(tr("文档 {{v0}}：根节点必须是 YAML 对象", { v0: parsedIndex + 1 }));
       return;
     }
-    if (!target.apiVersion) errors.push(`文档 ${parsedIndex + 1}：apiVersion 不能为空`);
-    if (!target.kind) errors.push(`文档 ${parsedIndex + 1}：kind 不能为空`);
-    if (!target.name) errors.push(`文档 ${parsedIndex + 1}：metadata.name 不能为空`);
+    if (!target.apiVersion) errors.push(tr("文档 {{v0}}：apiVersion 不能为空", { v0: parsedIndex + 1 }));
+    if (!target.kind) errors.push(tr("文档 {{v0}}：kind 不能为空", { v0: parsedIndex + 1 }));
+    if (!target.name) errors.push(tr("文档 {{v0}}：metadata.name 不能为空", { v0: parsedIndex + 1 }));
     if (!target.apiVersion || !target.kind || !target.name) {
-      if (!target.clusterScoped && !target.namespace) errors.push(`文档 ${parsedIndex + 1}：metadata.namespace 不能为空`);
+      if (!target.clusterScoped && !target.namespace) errors.push(tr("文档 {{v0}}：metadata.namespace 不能为空", { v0: parsedIndex + 1 }));
       return;
     }
     const scope = supportedYAMLKinds.get(`${target.apiVersion}/${target.kind}`);
     if (!scope) {
-      errors.push(`文档 ${parsedIndex + 1}：暂不支持通过 YAML 管理 ${target.apiVersion}/${target.kind}`);
+      errors.push(tr("文档 {{v0}}：暂不支持通过 YAML 管理 {{v1}}/{{v2}}", { v0: parsedIndex + 1, v1: target.apiVersion, v2: target.kind }));
       return;
     }
     target.clusterScoped = scope === "cluster";
-    if (scope === "namespaced" && !target.namespace) errors.push(`文档 ${parsedIndex + 1}：metadata.namespace 不能为空`);
+    if (scope === "namespaced" && !target.namespace) errors.push(tr("文档 {{v0}}：metadata.namespace 不能为空", { v0: parsedIndex + 1 }));
     if (scope === "namespaced" && !target.namespace) return;
 
     const index = documents.length + 1;
     const key = `${target.apiVersion}/${target.kind}/${target.namespace}/${target.name}`;
     const duplicateIndex = seenTargets.get(key);
     if (duplicateIndex !== undefined) {
-      errors.push(`文档 ${parsedIndex + 1} 与文档 ${duplicateIndex} 指向同一资源 ${target.kind} ${target.namespace ? `${target.namespace}/` : ""}${target.name}`);
+      errors.push(tr("文档 {{v0}} 与文档 {{v1}} 指向同一资源 {{v2}} {{v3}}{{v4}}", { v0: parsedIndex + 1, v1: duplicateIndex, v2: target.kind, v3: target.namespace ? `${target.namespace}/` : "", v4: target.name }));
       return;
     }
     seenTargets.set(key, parsedIndex + 1);
     documents.push({ ...target, index, source: renderDocument(document) });
   });
 
-  if (parsed.length === 0 || documents.length === 0) errors.push("请至少输入一个非空 YAML 文档");
+  if (parsed.length === 0 || documents.length === 0) errors.push(tr("请至少输入一个非空 YAML 文档"));
   return { documents, errors };
 }
 
@@ -144,7 +145,7 @@ export function formatYAMLDocuments(source: string): { yaml: string; errors: str
 export function setNamespaceOnYAMLDocuments(source: string, namespace: string): { yaml: string; updated: number; skipped: number; errors: string[] } {
   const inspection = inspectYAMLDocuments(source);
   if (inspection.errors.length > 0) return { yaml: source, updated: 0, skipped: 0, errors: inspection.errors };
-  if (!namespace.trim()) return { yaml: source, updated: 0, skipped: 0, errors: ["命名空间不能为空"] };
+  if (!namespace.trim()) return { yaml: source, updated: 0, skipped: 0, errors: [tr("命名空间不能为空")] };
 
   const parsed = parseAllDocuments(source, { prettyErrors: true, uniqueKeys: true });
   let updated = 0;
@@ -159,14 +160,14 @@ export function setNamespaceOnYAMLDocuments(source: string, namespace: string): 
       return;
     }
     if (!isMap(document.contents)) {
-      errors.push(`文档 ${index + 1}：根节点必须是 YAML 对象`);
+      errors.push(tr("文档 {{v0}}：根节点必须是 YAML 对象", { v0: index + 1 }));
       return;
     }
     try {
       document.setIn(["metadata", "namespace"], namespace);
       updated += 1;
     } catch (error) {
-      errors.push(`文档 ${index + 1}：${error instanceof Error ? error.message : "无法写入命名空间"}`);
+      errors.push(tr("文档 {{v0}}：{{v1}}", { v0: index + 1, v1: error instanceof Error ? error.message : "无法写入命名空间" }));
     }
   });
   if (errors.length > 0) return { yaml: source, updated: 0, skipped, errors };

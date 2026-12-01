@@ -1,3 +1,4 @@
+import { tr } from "@/lib/i18n";
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate, useParams, useSearch } from "@tanstack/react-router";
@@ -39,14 +40,14 @@ function QuotaCard({ quota }: { quota: ResourceQuota }) {
       <CardHeader>
         <div className="flex flex-wrap items-center justify-between gap-2">
           <CardTitle className="flex items-center gap-2"><Gauge className="h-4 w-4 text-muted-foreground" />{quota.name}</CardTitle>
-          <span className="text-xs text-muted-foreground">创建于 {formatDate(quota.createdAt)}</span>
+          <span className="text-xs text-muted-foreground">{tr("创建于")} {formatDate(quota.createdAt)}</span>
         </div>
       </CardHeader>
       <CardContent className="px-0 pb-0">
         {resources.length ? (
           <Table>
             <TableHeader>
-              <TableRow><TableHead>资源</TableHead><TableHead>已使用</TableHead><TableHead>硬限制</TableHead></TableRow>
+              <TableRow><TableHead>{tr("资源")}</TableHead><TableHead>{tr("已使用")}</TableHead><TableHead>{tr("硬限制")}</TableHead></TableRow>
             </TableHeader>
             <TableBody>
               {resources.map((resource) => (
@@ -58,7 +59,7 @@ function QuotaCard({ quota }: { quota: ResourceQuota }) {
               ))}
             </TableBody>
           </Table>
-        ) : <p className="px-5 py-8 text-center text-sm text-muted-foreground">该 ResourceQuota 没有状态数据</p>}
+        ) : <p className="px-5 py-8 text-center text-sm text-muted-foreground">{tr("该 ResourceQuota 没有状态数据")}</p>}
       </CardContent>
     </Card>
   );
@@ -75,10 +76,10 @@ function LimitItem({ limit }: { limit: LimitRangeItem }) {
     <div className="rounded-md border p-4">
       <div className="mb-3"><Badge>{limit.type}</Badge></div>
       <dl className="grid gap-3 sm:grid-cols-2">
-        <DetailItem label="最小资源" value={<ResourceValues values={limit.min} />} />
-        <DetailItem label="最大资源" value={<ResourceValues values={limit.max} />} />
-        <DetailItem label="默认限制" value={<ResourceValues values={limit.default} />} />
-        <DetailItem label="默认请求" value={<ResourceValues values={limit.defaultRequest} />} />
+        <DetailItem label={tr("最小资源")} value={<ResourceValues values={limit.min} />} />
+        <DetailItem label={tr("最大资源")} value={<ResourceValues values={limit.max} />} />
+        <DetailItem label={tr("默认限制")} value={<ResourceValues values={limit.default} />} />
+        <DetailItem label={tr("默认请求")} value={<ResourceValues values={limit.defaultRequest} />} />
       </dl>
     </div>
   );
@@ -90,11 +91,11 @@ function LimitRangeCard({ limitRange }: { limitRange: LimitRange }) {
       <CardHeader>
         <div className="flex flex-wrap items-center justify-between gap-2">
           <CardTitle className="flex items-center gap-2"><ShieldCheck className="h-4 w-4 text-muted-foreground" />{limitRange.name}</CardTitle>
-          <span className="text-xs text-muted-foreground">创建于 {formatDate(limitRange.createdAt)}</span>
+          <span className="text-xs text-muted-foreground">{tr("创建于")} {formatDate(limitRange.createdAt)}</span>
         </div>
       </CardHeader>
       <CardContent className="space-y-3">
-        {limitRange.limits.length ? limitRange.limits.map((limit, index) => <LimitItem key={`${limit.type}-${index}`} limit={limit} />) : <p className="py-6 text-center text-sm text-muted-foreground">该 LimitRange 没有限制项</p>}
+        {limitRange.limits.length ? limitRange.limits.map((limit, index) => <LimitItem key={`${limit.type}-${index}`} limit={limit} />) : <p className="py-6 text-center text-sm text-muted-foreground">{tr("该 LimitRange 没有限制项")}</p>}
       </CardContent>
     </Card>
   );
@@ -112,57 +113,57 @@ export function NamespaceDetailPage() {
   const namespaceCaps = resourceCapabilities(capabilities, "namespaces");
   const protectedNamespace = params.name === "default" || params.name.startsWith("kube-");
   const canDelete = (namespaceCaps.delete || Boolean(capabilities?.deleteNamespace)) && !protectedNamespace;
-  if (query.isLoading) return <LoadingState label="正在加载命名空间详情" className="min-h-[60vh]" />;
+  if (query.isLoading) return <LoadingState label={tr("正在加载命名空间详情")} className="min-h-[60vh]" />;
   if (query.isError) return <ErrorState error={query.error} onRetry={() => void query.refetch()} />;
   const namespace = query.data!;
   return (
     <>
       <PageHeader
-        breadcrumb={<><Link to="/namespaces" search={{ q: search.q }} className="text-primary underline underline-offset-2">命名空间</Link> / {namespace.name}</>}
+        breadcrumb={<><Link to="/namespaces" search={{ q: search.q }} className="text-primary underline underline-offset-2">{tr("命名空间")}</Link> / {namespace.name}</>}
         title={<span className="flex items-center gap-3"><FolderTree className="h-5 w-5 text-muted-foreground" />{namespace.name}</span>}
-        description={<span className="flex flex-wrap items-center gap-2"><StatusBadge status={namespace.status} /><span>{namespace.resourceQuotas.length} 个 ResourceQuota</span><span>·</span><span>{namespace.limitRanges.length} 个 LimitRange</span></span>}
-        actions={canDelete ? <Button variant="destructive" size="sm" onClick={() => setDeleteOpen(true)}><Trash2 className="h-4 w-4" />删除命名空间</Button> : undefined}
+        description={<span className="flex flex-wrap items-center gap-2"><StatusBadge status={namespace.status} /><span>{namespace.resourceQuotas.length} {tr("个 ResourceQuota")}</span><span>·</span><span>{namespace.limitRanges.length} {tr("个 LimitRange")}</span></span>}
+        actions={canDelete ? <Button variant="destructive" size="sm" onClick={() => setDeleteOpen(true)}><Trash2 className="h-4 w-4" />{tr("删除命名空间")}</Button> : undefined}
       />
       <Tabs value={tab} onValueChange={(value) => {
         if (!isNamespaceTab(value)) return;
         void navigate({ to: "/namespaces/$name", params, search: { ...search, tab: value === "overview" ? undefined : value }, replace: true });
       }}>
         <TabsList>
-          <TabsTrigger value="overview">概览</TabsTrigger>
-          <TabsTrigger value="quotas">资源配额 ({namespace.resourceQuotas.length})</TabsTrigger>
-          <TabsTrigger value="limits">限制范围 ({namespace.limitRanges.length})</TabsTrigger>
-          <TabsTrigger value="events">事件</TabsTrigger>
+          <TabsTrigger value="overview">{tr("概览")}</TabsTrigger>
+          <TabsTrigger value="quotas">{tr("资源配额 ({{v0}})", { v0: namespace.resourceQuotas.length })}</TabsTrigger>
+          <TabsTrigger value="limits">{tr("限制范围 ({{v0}})", { v0: namespace.limitRanges.length })}</TabsTrigger>
+          <TabsTrigger value="events">{tr("事件")}</TabsTrigger>
           <TabsTrigger value="yaml"><FileCode2 className="h-3.5 w-3.5" />YAML</TabsTrigger>
         </TabsList>
         <TabsContent value="overview">
           <div className="grid gap-4 xl:grid-cols-2">
             <Card>
-              <CardHeader><CardTitle>命名空间信息</CardTitle></CardHeader>
+              <CardHeader><CardTitle>{tr("命名空间信息")}</CardTitle></CardHeader>
               <CardContent><dl className="grid gap-5 sm:grid-cols-2">
-                <DetailItem label="名称" value={namespace.name} mono />
-                <DetailItem label="状态" value={<StatusBadge status={namespace.status} />} />
-                <DetailItem label="标签数" value={String(Object.keys(namespace.labels || {}).length)} />
-                <DetailItem label="注解数" value={String(Object.keys(namespace.annotations || {}).length)} />
-                <DetailItem label="创建时间" value={formatDate(namespace.createdAt)} />
+                <DetailItem label={tr("名称")} value={namespace.name} mono />
+                <DetailItem label={tr("状态")} value={<StatusBadge status={namespace.status} />} />
+                <DetailItem label={tr("标签数")} value={String(Object.keys(namespace.labels || {}).length)} />
+                <DetailItem label={tr("注解数")} value={String(Object.keys(namespace.annotations || {}).length)} />
+                <DetailItem label={tr("创建时间")} value={formatDate(namespace.createdAt)} />
               </dl></CardContent>
             </Card>
             <Card>
-              <CardHeader><CardTitle>资源治理</CardTitle></CardHeader>
+              <CardHeader><CardTitle>{tr("资源治理")}</CardTitle></CardHeader>
               <CardContent><dl className="grid gap-5 sm:grid-cols-2">
-                <DetailItem label="ResourceQuota" value={`${namespace.resourceQuotas.length} 个`} />
-                <DetailItem label="LimitRange" value={`${namespace.limitRanges.length} 个`} />
-                <DetailItem label="配额对象" value={namespace.resourceQuotas.map((item) => item.name).join(", ") || "未配置"} mono />
-                <DetailItem label="限制对象" value={namespace.limitRanges.map((item) => item.name).join(", ") || "未配置"} mono />
+                <DetailItem label={tr("ResourceQuota")} value={tr("{{v0}} 个", { v0: namespace.resourceQuotas.length })} />
+                <DetailItem label={tr("LimitRange")} value={tr("{{v0}} 个", { v0: namespace.limitRanges.length })} />
+                <DetailItem label={tr("配额对象")} value={namespace.resourceQuotas.map((item) => item.name).join(", ") || tr("未配置")} mono />
+                <DetailItem label={tr("限制对象")} value={namespace.limitRanges.map((item) => item.name).join(", ") || tr("未配置")} mono />
               </dl></CardContent>
             </Card>
           </div>
           <div className="mt-4"><MetadataCard labels={namespace.labels} annotations={namespace.annotations} /></div>
         </TabsContent>
         <TabsContent value="quotas">
-          {namespace.resourceQuotas.length ? <div className="space-y-4">{namespace.resourceQuotas.map((quota) => <QuotaCard key={quota.name} quota={quota} />)}</div> : <Card><CardContent><p className="py-10 text-center text-sm text-muted-foreground">该命名空间未配置 ResourceQuota。</p></CardContent></Card>}
+          {namespace.resourceQuotas.length ? <div className="space-y-4">{namespace.resourceQuotas.map((quota) => <QuotaCard key={quota.name} quota={quota} />)}</div> : <Card><CardContent><p className="py-10 text-center text-sm text-muted-foreground">{tr("该命名空间未配置 ResourceQuota。")}</p></CardContent></Card>}
         </TabsContent>
         <TabsContent value="limits">
-          {namespace.limitRanges.length ? <div className="space-y-4">{namespace.limitRanges.map((limitRange) => <LimitRangeCard key={limitRange.name} limitRange={limitRange} />)}</div> : <Card><CardContent><p className="py-10 text-center text-sm text-muted-foreground">该命名空间未配置 LimitRange。</p></CardContent></Card>}
+          {namespace.limitRanges.length ? <div className="space-y-4">{namespace.limitRanges.map((limitRange) => <LimitRangeCard key={limitRange.name} limitRange={limitRange} />)}</div> : <Card><CardContent><p className="py-10 text-center text-sm text-muted-foreground">{tr("该命名空间未配置 LimitRange。")}</p></CardContent></Card>}
         </TabsContent>
         <TabsContent value="events"><ResourceEvents namespace={namespace.name} objectKind="Namespace" objectName={namespace.name} /></TabsContent>
         <TabsContent value="yaml"><YamlPanel type="namespace" name={namespace.name} height="64vh" /></TabsContent>

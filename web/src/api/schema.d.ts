@@ -10294,6 +10294,11 @@ export interface components {
             matched: boolean;
         };
         UserPreferences: {
+            /**
+             * @description Persisted UI locale. The console defaults to English.
+             * @enum {string}
+             */
+            locale?: "en" | "zh-CN";
             favorites?: string[];
             recent?: components["schemas"]["RecentResourcePreference"][];
             savedViews?: {

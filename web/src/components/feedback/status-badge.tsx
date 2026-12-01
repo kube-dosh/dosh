@@ -1,4 +1,5 @@
 import { Badge } from "@/components/ui/badge";
+import { tr } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
 function tone(status: string): "success" | "warning" | "destructive" | "secondary" | "default" {
@@ -21,7 +22,7 @@ export function StatusBadge({ status, className }: { status: string; className?:
         "bg-muted-foreground": variant === "secondary",
         "bg-primary": variant === "default",
       })} />
-      {status || "Unknown"}
+      {tr(status || "Unknown")}
     </Badge>
   );
 }

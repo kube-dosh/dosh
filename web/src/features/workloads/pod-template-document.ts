@@ -1,3 +1,4 @@
+import { tr } from "@/lib/i18n";
 import { parse, stringify } from "yaml";
 
 export type PodTemplateDocument = Record<string, unknown>;
@@ -59,7 +60,7 @@ export function findTemplateContainer(document: PodTemplateDocument, init: boole
 export function parseTemplateYAML(value: string): PodTemplateDocument {
   const parsed = parse(value) as unknown;
   if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
-    throw new Error("YAML 根节点必须是对象");
+    throw new Error(tr("YAML 根节点必须是对象"));
   }
   return parsed as PodTemplateDocument;
 }

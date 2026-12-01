@@ -1,3 +1,4 @@
+import { tr } from "@/lib/i18n";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft, TriangleAlert } from "lucide-react";
@@ -23,7 +24,7 @@ function isDangerousNamespace(name: string) {
 
 export function NamespacePicker({
   id = "namespace-picker",
-  label = "命名空间",
+  label = tr("命名空间"),
   value,
   recommended,
   onChange,
@@ -110,7 +111,7 @@ export function NamespacePicker({
     if (recommendedValue && !existingNames.has(recommendedValue)) {
       add({
         value: recommendedValue,
-        label: `${recommendedValue}（推荐，将新建）`,
+        label: tr("{{v0}}（推荐，将新建）", { v0: recommendedValue }),
       });
     }
     if (
@@ -122,7 +123,7 @@ export function NamespacePicker({
     ) {
       add({
         value: trimmedValue,
-        label: `${trimmedValue}（手动输入，将新建）`,
+        label: tr("{{v0}}（手动输入，将新建）", { v0: trimmedValue }),
       });
     }
     for (const item of namespaces) {
@@ -130,7 +131,7 @@ export function NamespacePicker({
         value: item.name,
         label:
           item.name === recommendedValue
-            ? `${item.name}（推荐）`
+            ? tr("{{v0}}（推荐）", { v0: item.name })
             : item.name,
       });
     }
@@ -146,28 +147,28 @@ export function NamespacePicker({
 
   const hints: Array<{ key: string; tone: "muted" | "warning"; text: string }> = [];
   if (!trimmedValue) {
-    hints.push({ key: "empty", tone: "muted", text: "请选择已有命名空间，或手动输入新名称。" });
+    hints.push({ key: "empty", tone: "muted", text: tr("请选择已有命名空间，或手动输入新名称。") });
   }
   if (unavailable) {
     hints.push({
       key: "unavailable",
       tone: "warning",
-      text: "无法读取命名空间列表，已切换为手动输入；可在 Helm 高级执行选项中确认是否创建命名空间。",
+      text: tr("无法读取命名空间列表，已切换为手动输入；可在 Helm 高级执行选项中确认是否创建命名空间。"),
     });
   } else if (loading) {
-    hints.push({ key: "loading", tone: "muted", text: "正在读取集群命名空间…" });
+    hints.push({ key: "loading", tone: "muted", text: tr("正在读取集群命名空间…") });
   } else if (createRequired) {
     hints.push({
       key: "create",
       tone: "warning",
-      text: `命名空间 ${trimmedValue} 不存在，安装时将显式创建。`,
+      text: tr("命名空间 {{v0}} 不存在，安装时将显式创建。", { v0: trimmedValue }),
     });
   }
   if (dangerous) {
     hints.push({
       key: "dangerous",
       tone: "warning",
-      text: "default、kube-system 与 kube-* 属于系统命名空间，安装第三方工作负载可能带来集群级风险。",
+      text: tr("default、kube-system 与 kube-* 属于系统命名空间，安装第三方工作负载可能带来集群级风险。"),
     });
   }
 
@@ -180,7 +181,7 @@ export function NamespacePicker({
             aria-label={label}
             value={value}
             onChange={(event) => onChange(event.target.value)}
-            placeholder="输入命名空间名称"
+            placeholder={tr("输入命名空间名称")}
             className="font-mono"
             autoComplete="off"
             spellCheck={false}
@@ -194,7 +195,7 @@ export function NamespacePicker({
               disabled={disabled}
             >
               <ArrowLeft className="h-3 w-3" />
-              返回命名空间列表
+              {tr("返回命名空间列表")}
             </button>
           ) : null}
         </>
@@ -206,8 +207,8 @@ export function NamespacePicker({
           options={options}
           onChange={onChange}
           onManualSelect={() => setManual(true)}
-          placeholder={loading ? "正在加载命名空间…" : "搜索并选择命名空间"}
-          searchPlaceholder="搜索命名空间…"
+          placeholder={loading ? tr("正在加载命名空间…") : tr("搜索并选择命名空间")}
+          searchPlaceholder={tr("搜索命名空间…")}
           disabled={disabled || loading}
         />
       )}

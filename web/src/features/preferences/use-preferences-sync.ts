@@ -1,9 +1,10 @@
 import { useEffect, useRef } from "react";
 import { api } from "@/api/client";
 import { mergeServerResourcePreferences, resourcePreferencesSnapshot, useResourcePreferencesRevision } from "@/lib/resource-preferences";
+import { currentLocale, isSupportedLocale } from "@/lib/i18n";
 
-function comparableSnapshot() {
-  return JSON.stringify({ ...resourcePreferencesSnapshot(), updatedAt: undefined });
+function comparableSnapshot(locale: string = currentLocale()) {
+  return JSON.stringify({ ...resourcePreferencesSnapshot(), locale, updatedAt: undefined });
 }
 
 export function useResourcePreferencesSync(enabled: boolean) {
@@ -18,7 +19,9 @@ export function useResourcePreferencesSync(enabled: boolean) {
       if (!active) return;
       mergeServerResourcePreferences(preferences);
       loaded.current = true;
-      lastSaved.current = comparableSnapshot();
+      // Compare against the server value so a locale selected before reload is
+      // written back even when the other preference fields are unchanged.
+      lastSaved.current = comparableSnapshot(isSupportedLocale(preferences.locale) ? preferences.locale : "");
     }).catch(() => {
       if (!active) return;
       loaded.current = true;

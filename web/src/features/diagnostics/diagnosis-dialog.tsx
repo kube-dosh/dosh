@@ -1,3 +1,4 @@
+import { currentLocale, tr } from "@/lib/i18n";
 import type { ReactNode } from "react";
 import { AlertTriangle, CheckCircle2, CircleAlert, CircleHelp, Copy, ExternalLink, Info, ShieldAlert, SkipForward } from "lucide-react";
 import { toast } from "sonner";
@@ -10,18 +11,18 @@ import { copyText } from "@/lib/clipboard";
 import { cn } from "@/lib/utils";
 
 const severityMeta: Record<DiagnosisSeverity, { label: string; variant: "success" | "default" | "warning" | "destructive" }> = {
-  healthy: { label: "正常", variant: "success" },
-  info: { label: "提示", variant: "default" },
-  warning: { label: "警告", variant: "warning" },
-  critical: { label: "严重", variant: "destructive" },
+  healthy: { label: tr("正常"), variant: "success" },
+  info: { label: tr("提示"), variant: "default" },
+  warning: { label: tr("警告"), variant: "warning" },
+  critical: { label: tr("严重"), variant: "destructive" },
 };
 
 const checkMeta: Record<DiagnosisCheckStatus, { label: string; icon: typeof CheckCircle2; tone: string }> = {
-  pass: { label: "通过", icon: CheckCircle2, tone: "text-success" },
-  info: { label: "提示", icon: Info, tone: "text-primary" },
-  warning: { label: "警告", icon: AlertTriangle, tone: "text-warning" },
-  critical: { label: "严重", icon: CircleAlert, tone: "text-destructive-strong" },
-  skipped: { label: "跳过", icon: SkipForward, tone: "text-muted-foreground" },
+  pass: { label: tr("通过"), icon: CheckCircle2, tone: "text-success" },
+  info: { label: tr("提示"), icon: Info, tone: "text-primary" },
+  warning: { label: tr("警告"), icon: AlertTriangle, tone: "text-warning" },
+  critical: { label: tr("严重"), icon: CircleAlert, tone: "text-destructive-strong" },
+  skipped: { label: tr("跳过"), icon: SkipForward, tone: "text-muted-foreground" },
 };
 
 export function DiagnosisDialog({ open, onOpenChange, diagnosis, loading, error, onRetry }: {
@@ -32,18 +33,18 @@ export function DiagnosisDialog({ open, onOpenChange, diagnosis, loading, error,
   error: unknown;
   onRetry: () => void;
 }) {
-  const title = diagnosis ? `诊断 ${diagnosis.target.kind} ${diagnosis.target.name}` : "一键故障诊断";
+  const title = diagnosis ? tr("诊断 {{v0}} {{v1}}", { v0: diagnosis.target.kind, v1: diagnosis.target.name }) : tr("一键故障诊断");
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-4xl gap-0 p-4 sm:p-6" data-testid="diagnosis-dialog">
         <DialogHeader className="min-w-0 border-b pb-4 pr-7">
           <DialogTitle className="min-w-0 break-words text-base sm:text-lg">{title}</DialogTitle>
           <DialogDescription className="min-w-0 break-words">
-            只读、确定性的 Kubernetes 健康检查。诊断不会修改资源，也不会自动执行建议命令。
+            {tr("只读、确定性的 Kubernetes 健康检查。诊断不会修改资源，也不会自动执行建议命令。")}
           </DialogDescription>
         </DialogHeader>
         <div className="min-w-0 py-4">
-          {loading ? <LoadingState label="正在收集诊断证据" className="min-h-64" /> : null}
+          {loading ? <LoadingState label={tr("正在收集诊断证据")} className="min-h-64" /> : null}
           {!loading && error ? <ErrorState error={error} onRetry={onRetry} className="min-h-64" /> : null}
           {!loading && !error && diagnosis ? <DiagnosisReport diagnosis={diagnosis} /> : null}
         </div>
@@ -56,20 +57,20 @@ function DiagnosisReport({ diagnosis }: { diagnosis: Diagnosis }) {
   const severity = severityMeta[diagnosis.severity] ?? severityMeta.info;
   return (
     <div className="min-w-0 space-y-6">
-      <section className="min-w-0 rounded-lg border bg-muted/20 p-4" aria-label="诊断摘要">
+      <section className="min-w-0 rounded-lg border bg-muted/20 p-4" aria-label={tr("诊断摘要")}>
         <div className="flex min-w-0 flex-wrap items-center gap-2">
           <Badge variant={severity.variant} className="shrink-0">{severity.label}</Badge>
           <p className="min-w-0 flex-1 break-words text-sm font-medium">{diagnosis.summary}</p>
         </div>
         <div className="mt-3 flex min-w-0 flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
           <span className="break-all">{diagnosis.target.kind} · {diagnosis.target.namespace ? `${diagnosis.target.namespace}/` : ""}{diagnosis.target.name}</span>
-          {diagnosis.target.status ? <span>状态：{diagnosis.target.status}</span> : null}
-          <span>生成于 {formatDiagnosisTime(diagnosis.generatedAt)}</span>
+          {diagnosis.target.status ? <span>{tr("状态：")}{diagnosis.target.status}</span> : null}
+          <span>{tr("生成于")} {formatDiagnosisTime(diagnosis.generatedAt)}</span>
         </div>
       </section>
 
       <section className="min-w-0" aria-labelledby="diagnosis-checks-title">
-        <h3 id="diagnosis-checks-title" className="mb-3 text-sm font-semibold">检查项</h3>
+        <h3 id="diagnosis-checks-title" className="mb-3 text-sm font-semibold">{tr("检查项")}</h3>
         {diagnosis.checks.length ? (
           <div className="grid min-w-0 gap-2 sm:grid-cols-2">
             {diagnosis.checks.map((check) => {
@@ -88,13 +89,13 @@ function DiagnosisReport({ diagnosis }: { diagnosis: Diagnosis }) {
               );
             })}
           </div>
-        ) : <p className="text-sm text-muted-foreground">没有执行检查。</p>}
+        ) : <p className="text-sm text-muted-foreground">{tr("没有执行检查。")}</p>}
       </section>
 
       <section className="min-w-0" aria-labelledby="diagnosis-findings-title">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-          <h3 id="diagnosis-findings-title" className="text-sm font-semibold">原因与证据</h3>
-          <Badge variant="secondary">{diagnosis.findings.length} 项</Badge>
+          <h3 id="diagnosis-findings-title" className="text-sm font-semibold">{tr("原因与证据")}</h3>
+          <Badge variant="secondary">{diagnosis.findings.length} {tr("项")}</Badge>
         </div>
         {diagnosis.findings.length ? (
           <div className="space-y-3">
@@ -130,14 +131,14 @@ function DiagnosisReport({ diagnosis }: { diagnosis: Diagnosis }) {
           </div>
         ) : (
           <div className="flex items-center gap-2 rounded-md border border-success/25 bg-success/5 p-3 text-sm text-success">
-            <CheckCircle2 className="h-4 w-4 shrink-0" />没有需要展示的异常原因。
+            <CheckCircle2 className="h-4 w-4 shrink-0" />{tr("没有需要展示的异常原因。")}
           </div>
         )}
       </section>
 
       {diagnosis.related.length ? (
         <section className="min-w-0" aria-labelledby="diagnosis-related-title">
-          <h3 id="diagnosis-related-title" className="mb-3 text-sm font-semibold">相关资源</h3>
+          <h3 id="diagnosis-related-title" className="mb-3 text-sm font-semibold">{tr("相关资源")}</h3>
           <div className="space-y-2">
             {diagnosis.related.map((related, index) => {
               const content = (
@@ -164,7 +165,7 @@ function DiagnosisReport({ diagnosis }: { diagnosis: Diagnosis }) {
 
       {diagnosis.warnings.length ? (
         <section className="min-w-0 rounded-lg border border-warning/30 bg-warning/5 p-3" aria-labelledby="diagnosis-warnings-title">
-          <h3 id="diagnosis-warnings-title" className="flex items-center gap-2 text-sm font-semibold"><ShieldAlert className="h-4 w-4 text-warning" />诊断范围提示</h3>
+          <h3 id="diagnosis-warnings-title" className="flex items-center gap-2 text-sm font-semibold"><ShieldAlert className="h-4 w-4 text-warning" />{tr("诊断范围提示")}</h3>
           <ul className="mt-2 list-disc space-y-1 pl-5 text-xs leading-5 text-muted-foreground">
             {diagnosis.warnings.map((warning, index) => <li key={`${warning}-${index}`} className="break-words">{warning}</li>)}
           </ul>
@@ -192,8 +193,8 @@ function Recommendation({ recommendation }: { recommendation: DiagnosisRecommend
         className="h-auto w-full min-w-0 justify-start whitespace-normal py-2 text-left"
         onClick={() => {
           void copyText(recommendation.command!).then(
-            () => toast.success("命令已复制"),
-            () => toast.error("复制失败，请手动选择命令"),
+            () => toast.success(tr("命令已复制")),
+            () => toast.error(tr("复制失败，请手动选择命令")),
           );
         }}
       >
@@ -218,5 +219,5 @@ function findingBorder(severity: DiagnosisSeverity) {
 
 function formatDiagnosisTime(value: string) {
   const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? value : date.toLocaleString("zh-CN", { hour12: false });
+  return Number.isNaN(date.getTime()) ? value : date.toLocaleString(currentLocale(), { hour12: false });
 }

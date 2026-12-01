@@ -1,3 +1,4 @@
+import { tr } from "@/lib/i18n";
 import { useEffect, useRef, useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import type { FitAddon } from "@xterm/addon-fit";
@@ -91,8 +92,8 @@ export function PodTerminal({
       setShell(debugShell);
       setMissingShell(false);
       setError("");
-      setExitNotice("调试容器已创建，正在等待容器进入 Running 状态。");
-      toast.success(`调试容器 ${result.name} 已创建`);
+      setExitNotice(tr("调试容器已创建，正在等待容器进入 Running 状态。"));
+      toast.success(tr("调试容器 {{v0}} 已创建", { v0: result.name }));
       await onContainerCreated?.();
     },
     onError: (mutationError: Error) => toast.error(mutationError.message),
@@ -173,7 +174,7 @@ export function PodTerminal({
         setTerminalReady(true);
       });
     }).catch(() => {
-      if (!disposed) setError("终端组件加载失败，请刷新页面后重试。");
+      if (!disposed) setError(tr("终端组件加载失败，请刷新页面后重试。"));
     });
 
     return () => {
@@ -214,11 +215,11 @@ export function PodTerminal({
 
     socket.onopen = () => {
       setConnection("connecting");
-      client.terminal.write("正在协商容器终端…\r\n");
+      client.terminal.write(tr("正在协商容器终端…\r\n"));
     };
     socket.onerror = () => {
       setConnection("error");
-      setError("终端连接失败，请检查 pods/exec 权限、容器状态和 Shell 是否可用。");
+      setError(tr("终端连接失败，请检查 pods/exec 权限、容器状态和 Shell 是否可用。"));
     };
     socket.onclose = () => {
       if (socketRef.current !== socket) return;
@@ -246,11 +247,11 @@ export function PodTerminal({
         setConnection("closed");
         setExitNotice(frame.message || "");
         if (frame.reason === "remote_exit" && looksLikeMissingShell(frame.message || "")) setMissingShell(true);
-        client.terminal.write(`\r\n\x1b[2m[会话结束] ${frame.message || ""}\x1b[0m\r\n`);
+        client.terminal.write(tr("\r\n\u001b[2m[会话结束] {{v0}}\u001b[0m\r\n", { v0: frame.message || "" }));
         return;
       }
       if (frame.type === "error") {
-        setError(frame.message || "终端请求失败");
+        setError(frame.message || tr("终端请求失败"));
         if (looksLikeMissingShell(frame.message || "")) setMissingShell(true);
       }
     };
@@ -261,7 +262,7 @@ export function PodTerminal({
     socketRef.current = null;
     socket?.close();
     setConnection("idle");
-    clientRef.current?.terminal.write("\r\n\x1b[2m[已断开终端]\x1b[0m\r\n");
+    clientRef.current?.terminal.write(tr("\r\n\u001b[2m[已断开终端]\u001b[0m\r\n"));
   };
 
   const clear = () => {
@@ -271,7 +272,7 @@ export function PodTerminal({
     terminal.write("\x1b[2J\x1b[H");
   };
 
-  const statusText = error || exitNotice || ({ idle: "未连接", connecting: "正在连接", connected: "已连接", closed: "会话已结束", error: "连接失败" } satisfies Record<ConnectionState, string>)[connection];
+  const statusText = error || exitNotice || ({ idle: tr("未连接"), connecting: tr("正在连接"), connected: tr("已连接"), closed: tr("会话已结束"), error: tr("连接失败") } satisfies Record<ConnectionState, string>)[connection];
   const openDebugDialog = () => {
     setDebugTarget(selectedContainer && !selectedContainer.ephemeral ? container : "");
     setDebugOpen(true);
@@ -282,83 +283,83 @@ export function PodTerminal({
     <div className="min-w-0 overflow-hidden rounded-lg border border-slate-800 bg-slate-950 shadow-sm">
       <div className="flex min-w-0 flex-wrap items-center gap-2 border-b border-slate-800 bg-slate-900 px-3 py-2.5">
         <TerminalSquare className="h-4 w-4 shrink-0 text-slate-300" />
-        <span className="mr-1 text-xs font-medium text-slate-200">Pod 终端</span>
+        <span className="mr-1 text-xs font-medium text-slate-200">{tr("Pod 终端")}</span>
         <Select value={container} onValueChange={setContainer} disabled={connected || busy}>
-          <SelectTrigger className="h-8 w-full border-slate-700 bg-slate-900 text-xs text-slate-200 sm:w-56" aria-label="终端容器">
-            <SelectValue placeholder="选择容器" />
+          <SelectTrigger className="h-8 w-full border-slate-700 bg-slate-900 text-xs text-slate-200 sm:w-56" aria-label={tr("终端容器")}>
+            <SelectValue placeholder={tr("选择容器")} />
           </SelectTrigger>
-          <SelectContent>{containers.map((item) => <SelectItem key={item.name} value={item.name}>{item.name}{item.init ? " · Init/Sidecar" : ""}{item.state ? ` · ${item.state}` : ""}{item.ready ? " · Ready" : ""}</SelectItem>)}</SelectContent>
+          <SelectContent>{containers.map((item) => <SelectItem key={item.name} value={item.name}>{item.name}{item.init ? ` · ${tr("Init/Sidecar")}` : ""}{item.state ? ` · ${item.state}` : ""}{item.ready ? ` · ${tr("Ready")}` : ""}</SelectItem>)}</SelectContent>
         </Select>
         <Select value={shell} onValueChange={setShell} disabled={connected || busy}>
-          <SelectTrigger className="h-8 w-full border-slate-700 bg-slate-900 text-xs text-slate-200 sm:w-32" aria-label="终端 Shell"><SelectValue /></SelectTrigger>
+          <SelectTrigger className="h-8 w-full border-slate-700 bg-slate-900 text-xs text-slate-200 sm:w-32" aria-label={tr("终端 Shell")}><SelectValue /></SelectTrigger>
           <SelectContent><SelectItem value="sh">/bin/sh</SelectItem><SelectItem value="bash">/bin/bash</SelectItem><SelectItem value="ash">/bin/ash</SelectItem></SelectContent>
         </Select>
         {connected || busy ? (
-          <Button variant="ghost" size="sm" className="h-8 text-xs text-slate-300 hover:bg-slate-800 hover:text-white" onClick={disconnect}><CircleStop className="h-3.5 w-3.5" />断开</Button>
+          <Button variant="ghost" size="sm" className="h-8 text-xs text-slate-300 hover:bg-slate-800 hover:text-white" onClick={disconnect}><CircleStop className="h-3.5 w-3.5" />{tr("断开")}</Button>
         ) : (
           <Button variant="ghost" size="sm" className="h-8 text-xs text-slate-300 hover:bg-slate-800 hover:text-white" onClick={connect} disabled={!terminalReady || !container || !running}>
-            {!terminalReady || busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Play className="h-3.5 w-3.5" />}连接终端
+            {!terminalReady || busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Play className="h-3.5 w-3.5" />}{tr("连接终端")}
           </Button>
         )}
-        <Button variant="ghost" size="sm" className="h-8 text-xs text-slate-300 hover:bg-slate-800 hover:text-white" onClick={() => clientRef.current?.terminal.focus()} disabled={!terminalReady} title="聚焦终端输入"><Focus className="h-3.5 w-3.5" />聚焦</Button>
-        <Button variant="ghost" size="sm" className="h-8 text-xs text-slate-300 hover:bg-slate-800 hover:text-white" onClick={() => sendInput("\u0003")} disabled={!connected} title="发送 Ctrl+C"><RotateCw className="h-3.5 w-3.5" />Ctrl+C</Button>
-        <Button variant="ghost" size="sm" className="h-8 text-xs text-slate-300 hover:bg-slate-800 hover:text-white" onClick={clear} disabled={!terminalReady}><Trash2 className="h-3.5 w-3.5" />清屏</Button>
-        {canDebugContainer ? <Button variant="ghost" size="sm" className="h-8 text-xs text-slate-300 hover:bg-slate-800 hover:text-white" onClick={openDebugDialog}><Bug className="h-3.5 w-3.5" />调试容器</Button> : null}
+        <Button variant="ghost" size="sm" className="h-8 text-xs text-slate-300 hover:bg-slate-800 hover:text-white" onClick={() => clientRef.current?.terminal.focus()} disabled={!terminalReady} title={tr("聚焦终端输入")}><Focus className="h-3.5 w-3.5" />{tr("聚焦")}</Button>
+        <Button variant="ghost" size="sm" className="h-8 text-xs text-slate-300 hover:bg-slate-800 hover:text-white" onClick={() => sendInput("\u0003")} disabled={!connected} title={tr("发送 Ctrl+C")}><RotateCw className="h-3.5 w-3.5" />Ctrl+C</Button>
+        <Button variant="ghost" size="sm" className="h-8 text-xs text-slate-300 hover:bg-slate-800 hover:text-white" onClick={clear} disabled={!terminalReady}><Trash2 className="h-3.5 w-3.5" />{tr("清屏")}</Button>
+        {canDebugContainer ? <Button variant="ghost" size="sm" className="h-8 text-xs text-slate-300 hover:bg-slate-800 hover:text-white" onClick={openDebugDialog}><Bug className="h-3.5 w-3.5" />{tr("调试容器")}</Button> : null}
         <span role="status" aria-live="polite" className={cn("w-full text-[11px] sm:ml-auto sm:w-auto", error ? "text-red-400" : connected ? "text-emerald-400" : "text-slate-400")}>{statusText}</span>
       </div>
-      {!running && selectedContainer ? <div role="alert" className="border-b border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-200">容器当前状态为 {selectedContainer.state || "未知"}，只有 Running 状态的容器可以进入终端。</div> : null}
-      {missingShell ? <div role="alert" className="flex flex-col gap-2 border-b border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-100 sm:flex-row sm:items-center"><span className="min-w-0">目标容器可能没有可用的 Shell。可以为该 Pod 创建受审计的 Ephemeral Container 后继续调试。</span>{canDebugContainer ? <Button variant="outline" size="sm" className="h-8 shrink-0 border-amber-400/40 bg-transparent text-amber-100 hover:bg-amber-400/10" onClick={openDebugDialog}><Bug className="h-3.5 w-3.5" />创建调试容器</Button> : null}</div> : null}
+      {!running && selectedContainer ? <div role="alert" className="border-b border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-200">{tr("容器当前状态为")} {selectedContainer.state || tr("未知")}{tr("，只有 Running 状态的容器可以进入终端。")}</div> : null}
+      {missingShell ? <div role="alert" className="flex flex-col gap-2 border-b border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-100 sm:flex-row sm:items-center"><span className="min-w-0">{tr("目标容器可能没有可用的 Shell。可以为该 Pod 创建受审计的 Ephemeral Container 后继续调试。")}</span>{canDebugContainer ? <Button variant="outline" size="sm" className="h-8 shrink-0 border-amber-400/40 bg-transparent text-amber-100 hover:bg-amber-400/10" onClick={openDebugDialog}><Bug className="h-3.5 w-3.5" />{tr("创建调试容器")}</Button> : null}</div> : null}
       {error ? <div role="alert" className="border-b border-red-500/30 bg-red-500/10 px-3 py-2 text-xs text-red-200">{error}</div> : null}
       <div
         ref={hostRef}
         role="application"
-        aria-label="Pod 容器终端"
+        aria-label={tr("Pod 容器终端")}
         aria-describedby="pod-terminal-help"
         className="pod-terminal-host h-[52vh] min-h-72 w-full overflow-hidden bg-slate-950 p-2"
       />
       <p id="pod-terminal-help" className="border-t border-slate-800 bg-slate-900 px-3 py-2 text-[11px] leading-5 text-slate-400">
-        点击终端后可直接输入命令，支持方向键、Tab 补全和全屏交互程序。会话受 Kubernetes <code>pods/exec</code> RBAC、同源 Origin 校验、服务端空闲/时长/输出限额和审计约束。没有 Shell 的容器可通过受审计的 Ephemeral Container 调试。
+        {tr("点击终端后可直接输入命令，支持方向键、Tab 补全和全屏交互程序。会话受 Kubernetes")} <code>pods/exec</code> {tr("RBAC、同源 Origin 校验、服务端空闲/时长/输出限额和审计约束。没有 Shell 的容器可通过受审计的 Ephemeral Container 调试。")}
       </p>
     </div>
     <Dialog open={debugOpen} onOpenChange={(open) => { if (!debugMutation.isPending) setDebugOpen(open); }}>
       <DialogContent className="max-w-lg">
         <DialogHeader>
-          <DialogTitle>创建 Ephemeral Container</DialogTitle>
-          <DialogDescription>{namespace}/{name} · 用于调试没有 Shell 或无法直接进入的容器。调试容器会保留到 Pod 被删除。</DialogDescription>
+          <DialogTitle>{tr("创建 Ephemeral Container")}</DialogTitle>
+          <DialogDescription>{namespace}/{name} {tr("· 用于调试没有 Shell 或无法直接进入的容器。调试容器会保留到 Pod 被删除。")}</DialogDescription>
         </DialogHeader>
         <div className="space-y-4">
           <div className="space-y-2">
-            <Label htmlFor="debug-target">目标容器</Label>
+            <Label htmlFor="debug-target">{tr("目标容器")}</Label>
             <Select value={debugTarget} onValueChange={setDebugTarget}>
-              <SelectTrigger id="debug-target" aria-label="调试目标容器"><SelectValue placeholder="不指定目标容器" /></SelectTrigger>
+              <SelectTrigger id="debug-target" aria-label={tr("调试目标容器")}><SelectValue placeholder={tr("不指定目标容器")} /></SelectTrigger>
             <SelectContent>{containers.filter((item) => !item.ephemeral).map((item) => <SelectItem key={item.name} value={item.name}>{item.name}{item.init ? " · Init/Sidecar" : ""}{item.state ? ` · ${item.state}` : ""}</SelectItem>)}</SelectContent>
             </Select>
-            <p className="text-xs text-muted-foreground">指定目标容器后可共享其进程命名空间，便于使用 ps、netstat 等工具。</p>
+            <p className="text-xs text-muted-foreground">{tr("指定目标容器后可共享其进程命名空间，便于使用 ps、netstat 等工具。")}</p>
           </div>
           <ImageReferencePicker
             id="debug-image"
             value={debugImage}
             registryId={debugRegistryId || undefined}
             onChange={(image, registryId) => { setDebugImage(image); setDebugRegistryId(registryId ?? ""); }}
-            label="调试镜像"
+            label={tr("调试镜像")}
             placeholder="busybox:1.36"
-            hint="镜像必须包含所选 Shell。Ephemeral Container 无法补充 Pod 级 imagePullSecrets，私有镜像请确认 Pod 已有拉取凭证。"
+            hint={tr("镜像必须包含所选 Shell。Ephemeral Container 无法补充 Pod 级 imagePullSecrets，私有镜像请确认 Pod 已有拉取凭证。")}
           />
-          {debugRegistryId ? <p className="rounded-md border border-warning/35 bg-warning/10 px-3 py-2 text-xs text-warning">该镜像来自已配置镜像仓。调试容器不能修改 Pod 级 imagePullSecrets，若镜像需要认证，请在创建 Pod 时预先配置拉取凭证。</p> : null}
+          {debugRegistryId ? <p className="rounded-md border border-warning/35 bg-warning/10 px-3 py-2 text-xs text-warning">{tr("该镜像来自已配置镜像仓。调试容器不能修改 Pod 级 imagePullSecrets，若镜像需要认证，请在创建 Pod 时预先配置拉取凭证。")}</p> : null}
           <div className="space-y-2">
-            <Label htmlFor="debug-shell">Shell</Label>
+            <Label htmlFor="debug-shell">{tr("Shell")}</Label>
             <Select value={debugShell} onValueChange={setDebugShell}>
-              <SelectTrigger id="debug-shell" aria-label="调试容器 Shell"><SelectValue /></SelectTrigger>
+              <SelectTrigger id="debug-shell" aria-label={tr("调试容器 Shell")}><SelectValue /></SelectTrigger>
               <SelectContent><SelectItem value="sh">/bin/sh</SelectItem><SelectItem value="bash">/bin/bash</SelectItem><SelectItem value="ash">/bin/ash</SelectItem></SelectContent>
             </Select>
           </div>
-          <p className="rounded-md border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-800 dark:text-amber-200">需要 Kubernetes <code>update pods/ephemeralcontainers</code> 权限。创建、失败和后续终端连接都会记录审计；集群准入策略仍是最终安全边界。</p>
+          <p className="rounded-md border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-800 dark:text-amber-200">{tr("需要 Kubernetes")} <code>update pods/ephemeralcontainers</code> {tr("权限。创建、失败和后续终端连接都会记录审计；集群准入策略仍是最终安全边界。")}</p>
         </div>
         <DialogFooter>
-          <Button variant="outline" onClick={() => setDebugOpen(false)} disabled={debugMutation.isPending}>取消</Button>
+          <Button variant="outline" onClick={() => setDebugOpen(false)} disabled={debugMutation.isPending}>{tr("取消")}</Button>
           <Button onClick={() => debugMutation.mutate()} disabled={debugMutation.isPending || !debugImage.trim()}>
             {debugMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Bug className="h-4 w-4" />}
-            创建调试容器
+            {tr("创建调试容器")}
           </Button>
         </DialogFooter>
       </DialogContent>

@@ -17,6 +17,7 @@
     "playwright.performance.config.ts",
     "playwright.oidc.config.ts",
     "playwright.local.config.ts",
+    "playwright.i18n.config.ts",
     "playwright.screenshots.config.ts",
     "e2e/**/*.ts",
     "e2e-oidc/**/*.ts",

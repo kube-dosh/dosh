@@ -1,7 +1,13 @@
 import "@testing-library/jest-dom/vitest";
 import { configure } from "@testing-library/react";
+import { applyLocale } from "@/lib/i18n";
 
 configure({ asyncUtilTimeout: 10000 });
+
+// Existing component and integration tests assert the Chinese source copy.
+// The product default remains English; only the test environment opts into zh-CN.
+window.localStorage.setItem("dosh-locale", "zh-CN");
+await applyLocale("zh-CN");
 
 // jsdom exposes scrollTo but throws "Not implemented" when components call it.
 Object.defineProperty(window, "scrollTo", {

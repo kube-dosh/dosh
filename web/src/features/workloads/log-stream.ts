@@ -1,3 +1,4 @@
+import { tr } from "@/lib/i18n";
 export type LogStreamFrame =
   | { type: "log"; data: string; pod?: string; container?: string }
   | { type: "warning"; message: string; code?: string; pod?: string; container?: string }
@@ -13,9 +14,9 @@ export function parseLogStreamFrame(line: string): LogStreamFrame {
   try {
     value = JSON.parse(line);
   } catch {
-    return frameError("收到无法解析的日志流数据");
+    return frameError(tr("收到无法解析的日志流数据"));
   }
-  if (!value || typeof value !== "object") return frameError("日志流帧格式无效");
+  if (!value || typeof value !== "object") return frameError(tr("日志流帧格式无效"));
   const frame = value as Record<string, unknown>;
   if (frame.type === "log" && typeof frame.data === "string") {
     return {
@@ -43,7 +44,7 @@ export function parseLogStreamFrame(line: string): LogStreamFrame {
       ...(typeof frame.requestId === "string" && frame.requestId ? { requestId: frame.requestId } : {}),
     };
   }
-  return frameError("日志流帧格式无效");
+  return frameError(tr("日志流帧格式无效"));
 }
 
 export interface LogStreamParser {

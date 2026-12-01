@@ -1,3 +1,4 @@
+import { tr } from "@/lib/i18n";
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
@@ -17,23 +18,23 @@ const workloadKinds: Record<string, string> = {
 };
 
 const relationshipLabels: Record<string, string> = {
-  owner: "所有者",
-  "managed by": "由…管理",
-  "scheduled on": "调度节点",
-  manages: "管理工作负载",
-  selects: "选择 Pod",
-  exposes: "对外暴露",
-  "routes traffic": "流量入口",
-  "routes to": "后端服务",
-  mounts: "挂载",
-  "bound to": "绑定关系",
-  creates: "创建",
+  owner: tr("所有者"),
+  "managed by": tr("由…管理"),
+  "scheduled on": tr("调度节点"),
+  manages: tr("管理工作负载"),
+  selects: tr("选择 Pod"),
+  exposes: tr("对外暴露"),
+  "routes traffic": tr("流量入口"),
+  "routes to": tr("后端服务"),
+  mounts: tr("挂载"),
+  "bound to": tr("绑定关系"),
+  creates: tr("创建"),
 };
 
 const directionLabels = {
-  upstream: "上游依赖",
-  downstream: "下游对象",
-  related: "关联对象",
+  upstream: tr("上游依赖"),
+  downstream: tr("下游对象"),
+  related: tr("关联对象"),
 } as const;
 
 const abnormalStatuses = new Set([
@@ -73,7 +74,7 @@ function isAbnormal(relation: ResourceRelation): boolean {
   return abnormalStatuses.has((relation.status ?? "").toLowerCase());
 }
 
-export function ResourceRelationsPanel({ reference, name, namespace, title = "资源关系" }: {
+export function ResourceRelationsPanel({ reference, name, namespace, title = tr("资源关系") }: {
   reference: ResourceReference;
   name: string;
   namespace?: string;
@@ -120,44 +121,44 @@ export function ResourceRelationsPanel({ reference, name, namespace, title = "�
         <CardTitle className="flex min-w-0 items-center gap-2"><Network className="h-4 w-4 shrink-0 text-muted-foreground" /><span className="min-w-0 break-words">{title}</span></CardTitle>
       </CardHeader>
       <CardContent className="min-w-0 space-y-4">
-        {query.isLoading ? <LoadingState label="正在读取直接关系" /> : query.isError ? <p className="text-sm text-muted-foreground">无法读取资源关系。</p> : (
+        {query.isLoading ? <LoadingState label={tr("正在读取直接关系")} /> : query.isError ? <p className="text-sm text-muted-foreground">{tr("无法读取资源关系。")}</p> : (
           <>
             {items.length ? (
               <>
-                <div className="grid min-w-0 grid-cols-2 gap-2 sm:grid-cols-4" aria-label="关系摘要">
-                  <RelationStat label="上游依赖" value={stats.upstream} />
-                  <RelationStat label="下游对象" value={stats.downstream} />
-                  <RelationStat label="关联对象" value={stats.related} />
-                  <RelationStat label="异常关联" value={stats.abnormal} alert={stats.abnormal > 0} />
+                <div className="grid min-w-0 grid-cols-2 gap-2 sm:grid-cols-4" aria-label={tr("关系摘要")}>
+                  <RelationStat label={tr("上游依赖")} value={stats.upstream} />
+                  <RelationStat label={tr("下游对象")} value={stats.downstream} />
+                  <RelationStat label={tr("关联对象")} value={stats.related} />
+                  <RelationStat label={tr("异常关联")} value={stats.abnormal} alert={stats.abnormal > 0} />
                 </div>
-                <div className="grid min-w-0 gap-2 sm:grid-cols-3" aria-label="关系筛选">
+                <div className="grid min-w-0 gap-2 sm:grid-cols-3" aria-label={tr("关系筛选")}>
                   <Select value={direction} onValueChange={setDirection}>
-                    <SelectTrigger className="w-full min-w-0" aria-label="关系方向"><SelectValue placeholder="全部方向" /></SelectTrigger>
+                    <SelectTrigger className="w-full min-w-0" aria-label={tr("关系方向")}><SelectValue placeholder={tr("全部方向")} /></SelectTrigger>
                     <SelectContent>
-                      <SelectItem value={allOption}>全部方向</SelectItem>
+                      <SelectItem value={allOption}>{tr("全部方向")}</SelectItem>
                       {Object.entries(directionLabels).map(([value, label]) => <SelectItem key={value} value={value}>{label}</SelectItem>)}
                     </SelectContent>
                   </Select>
                   <Select value={kind} onValueChange={setKind}>
-                    <SelectTrigger className="w-full min-w-0" aria-label="资源类型"><SelectValue placeholder="全部类型" /></SelectTrigger>
+                    <SelectTrigger className="w-full min-w-0" aria-label={tr("资源类型")}><SelectValue placeholder={tr("全部类型")} /></SelectTrigger>
                     <SelectContent>
-                      <SelectItem value={allOption}>全部类型</SelectItem>
+                      <SelectItem value={allOption}>{tr("全部类型")}</SelectItem>
                       {kinds.map((value) => <SelectItem key={value} value={value}>{value}</SelectItem>)}
                     </SelectContent>
                   </Select>
                   <Select value={relationship} onValueChange={setRelationship}>
-                    <SelectTrigger className="w-full min-w-0" aria-label="关系类型"><SelectValue placeholder="全部关系" /></SelectTrigger>
+                    <SelectTrigger className="w-full min-w-0" aria-label={tr("关系类型")}><SelectValue placeholder={tr("全部关系")} /></SelectTrigger>
                     <SelectContent>
-                      <SelectItem value={allOption}>全部关系</SelectItem>
+                      <SelectItem value={allOption}>{tr("全部关系")}</SelectItem>
                       {relationships.map((value) => <SelectItem key={value} value={value}>{relationshipLabels[value] ?? value}</SelectItem>)}
                     </SelectContent>
                   </Select>
                 </div>
-                <p className="text-xs text-muted-foreground">显示 {filteredCount} / {items.length} 条直接关系</p>
+                <p className="text-xs text-muted-foreground">{tr("显示")} {filteredCount} / {items.length} {tr("条直接关系")}</p>
               </>
             ) : null}
 
-            {!items.length ? <EmptyState title="没有直接关系" description="当前对象没有直接的所有者、Pod、Service、Ingress、节点或存储关联。" /> : grouped.length ? (
+            {!items.length ? <EmptyState title={tr("没有直接关系")} description={tr("当前对象没有直接的所有者、Pod、Service、Ingress、节点或存储关联。")} /> : grouped.length ? (
               <div className="min-w-0 space-y-5">
                 {grouped.map(({ direction: currentDirection, groups }) => (
                   <section key={currentDirection} className="min-w-0" aria-labelledby={`relation-direction-${currentDirection}`}>
@@ -168,7 +169,7 @@ export function ResourceRelationsPanel({ reference, name, namespace, title = "�
                     <div className="min-w-0 space-y-3">
                       {groups.map(([currentKind, entries]) => (
                         <div key={currentKind} className="min-w-0">
-                          <div className="mb-1.5 flex min-w-0 flex-wrap items-center gap-2"><Badge variant="secondary">{currentKind}</Badge><span className="text-xs text-muted-foreground">{entries.length} 个</span></div>
+                          <div className="mb-1.5 flex min-w-0 flex-wrap items-center gap-2"><Badge variant="secondary">{currentKind}</Badge><span className="text-xs text-muted-foreground">{entries.length} {tr("个")}</span></div>
                           <div className="grid min-w-0 gap-2 sm:grid-cols-2 xl:grid-cols-3">
                             {entries.map((item) => <RelationItem key={`${item.apiVersion}/${item.kind}/${item.namespace}/${item.name}/${item.relationship}`} item={item} onNavigate={(target) => void navigate({ to: target.to, search: target.search })} />)}
                           </div>
@@ -178,9 +179,9 @@ export function ResourceRelationsPanel({ reference, name, namespace, title = "�
                   </section>
                 ))}
               </div>
-            ) : <p className="rounded-md border border-dashed px-4 py-6 text-center text-sm text-muted-foreground">没有符合当前筛选条件的关系。</p>}
+            ) : <p className="rounded-md border border-dashed px-4 py-6 text-center text-sm text-muted-foreground">{tr("没有符合当前筛选条件的关系。")}</p>}
 
-            {query.data?.warnings?.length ? <div role="status" className="flex min-w-0 items-start gap-2 rounded-md border border-warning/35 bg-warning/10 px-3 py-2 text-xs text-warning"><ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" /><span className="min-w-0 break-words">{query.data.warnings.join("；")}</span></div> : null}
+            {query.data?.warnings?.length ? <div role="status" className="flex min-w-0 items-start gap-2 rounded-md border border-warning/35 bg-warning/10 px-3 py-2 text-xs text-warning"><ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" /><span className="min-w-0 break-words">{query.data.warnings.join(tr("；"))}</span></div> : null}
           </>
         )}
       </CardContent>

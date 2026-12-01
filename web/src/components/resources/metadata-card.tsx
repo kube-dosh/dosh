@@ -1,3 +1,4 @@
+import { tr } from "@/lib/i18n";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
 export function MetadataList({ title, data }: { title: string; data?: Record<string, string> }) {
@@ -11,7 +12,7 @@ export function MetadataList({ title, data }: { title: string; data?: Record<str
             <span className="min-w-0 break-all font-mono text-muted-foreground">{key}</span>
             <span className="min-w-0 break-all font-mono">{value}</span>
           </div>
-        )) : <p className="p-3 text-sm text-muted-foreground">无</p>}
+        )) : <p className="p-3 text-sm text-muted-foreground">{tr("无")}</p>}
       </div>
     </div>
   );
@@ -20,10 +21,10 @@ export function MetadataList({ title, data }: { title: string; data?: Record<str
 export function MetadataCard({ labels, annotations }: { labels?: Record<string, string>; annotations?: Record<string, string> }) {
   return (
     <Card>
-      <CardHeader><CardTitle>标签与注解</CardTitle></CardHeader>
+      <CardHeader><CardTitle>{tr("标签与注解")}</CardTitle></CardHeader>
       <CardContent className="grid gap-5 lg:grid-cols-2">
-        <MetadataList title="Labels" data={labels} />
-        <MetadataList title="Annotations" data={annotations} />
+        <MetadataList title={tr("Labels")} data={labels} />
+        <MetadataList title={tr("Annotations")} data={annotations} />
       </CardContent>
     </Card>
   );

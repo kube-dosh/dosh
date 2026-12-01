@@ -1,3 +1,4 @@
+import { tr } from "@/lib/i18n";
 import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useNavigate, useSearch } from "@tanstack/react-router";
@@ -11,9 +12,9 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { governanceResources, type GovernanceResource } from "@/features/resources/governance-resources";
 
 const categoryMeta = {
-  RBAC: { icon: LockKeyhole, description: "身份、角色与授权绑定" },
-  "隔离与可用性": { icon: ShieldCheck, description: "网络边界、自动扩缩与中断预算" },
-  "配额与默认值": { icon: Scale, description: "命名空间配额、默认资源边界与调度优先级" },
+  rbac: { label: tr("RBAC"), icon: LockKeyhole, description: tr("身份、角色与授权绑定") },
+  isolation: { label: tr("隔离与可用性"), icon: ShieldCheck, description: tr("网络边界、自动扩缩与中断预算") },
+  quota: { label: tr("配额与默认值"), icon: Scale, description: tr("命名空间配额、默认资源边界与调度优先级") },
 } as const;
 
 export function GovernancePage() {
@@ -32,18 +33,18 @@ export function GovernancePage() {
   return (
     <>
       <PageHeader
-        title="治理与策略"
-        breadcrumb="集群 / 治理与策略"
-        description="集中查看 RBAC、网络隔离、可用性和资源配额对象。所有列表与详情均复用通用 Kubernetes 资源读取路径，并受当前身份 RBAC 约束。"
+        title={tr("治理与策略")}
+        breadcrumb={tr("集群 / 治理与策略")}
+        description={tr("集中查看 RBAC、网络隔离、可用性和资源配额对象。所有列表与详情均复用通用 Kubernetes 资源读取路径，并受当前身份 RBAC 约束。")}
       />
       <div className="mb-4 flex flex-wrap items-center gap-3">
         <NamespaceSelect value={namespace} onChange={(value) => void navigate({ to: "/governance", search: { ...search, namespace: value || undefined }, replace: true })} />
-        <span className="text-xs text-muted-foreground">选择命名空间后，目录会按当前身份的 list 权限过滤。</span>
+        <span className="text-xs text-muted-foreground">{tr("选择命名空间后，目录会按当前身份的 list 权限过滤。")}</span>
       </div>
       {discovery.data?.warnings?.length ? (
         <div className="mb-4 flex items-start gap-2 rounded-md border border-warning/35 bg-warning/10 px-3 py-2 text-xs text-warning">
           <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0" />
-          <span>{discovery.data.warnings.join("；")}</span>
+          <span>{discovery.data.warnings.join(tr("；"))}</span>
         </div>
       ) : null}
       <div className="space-y-6">
@@ -54,7 +55,7 @@ export function GovernancePage() {
             <section key={group} aria-labelledby={`governance-${group}`}>
               <div className="mb-3 flex flex-wrap items-center gap-x-2 gap-y-1">
                 <Icon className="h-4 w-4 shrink-0 text-primary" />
-                <h2 id={`governance-${group}`} className="shrink-0 whitespace-nowrap text-sm font-semibold">{group}</h2>
+                <h2 id={`governance-${group}`} className="shrink-0 whitespace-nowrap text-sm font-semibold">{meta.label}</h2>
                 <span className="min-w-0 break-words text-xs text-muted-foreground">{meta.description}</span>
               </div>
               <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
@@ -84,7 +85,7 @@ function GovernanceCard({ item, descriptor, namespace }: {
             <CardTitle className="break-words text-sm">{item.label}</CardTitle>
             <CardDescription className="mt-1 break-words font-mono text-[11px]">{item.group || "core"}/<wbr />{item.resource}</CardDescription>
           </div>
-          <Badge variant={available ? "secondary" : "outline"} className="shrink-0">{available ? descriptor?.version : "未发现"}</Badge>
+          <Badge variant={available ? "secondary" : "outline"} className="shrink-0">{available ? descriptor?.version : tr("未发现")}</Badge>
         </div>
       </CardHeader>
       <CardContent>

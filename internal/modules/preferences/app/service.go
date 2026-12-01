@@ -90,6 +90,9 @@ func validate(preferences domain.UserPreferences) error {
 	if len(encoded) > maxPreferencesBytes {
 		return fmt.Errorf("%w: preferences exceed 128 KiB", domain.ErrInvalid)
 	}
+	if preferences.Locale != "" && preferences.Locale != "en" && preferences.Locale != "zh-CN" {
+		return fmt.Errorf("%w: unsupported locale", domain.ErrInvalid)
+	}
 	if len(preferences.Favorites) > 100 {
 		return fmt.Errorf("%w: at most 100 favorite resource types are allowed", domain.ErrInvalid)
 	}

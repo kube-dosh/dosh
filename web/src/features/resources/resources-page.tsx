@@ -1,3 +1,4 @@
+import { tr } from "@/lib/i18n";
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useNavigate, useSearch } from "@tanstack/react-router";
@@ -78,73 +79,73 @@ export function ResourcesPage() {
   return (
     <>
       <PageHeader
-        title="资源浏览器"
-        breadcrumb="集群 / 资源浏览器"
-        description="通过 Kubernetes API Discovery 浏览集群暴露的内置资源与 CRD 类型；对象读取仍由当前身份的 Kubernetes RBAC 决定。"
+        title={tr("资源浏览器")}
+        breadcrumb={tr("集群 / 资源浏览器")}
+        description={tr("通过 Kubernetes API Discovery 浏览集群暴露的内置资源与 CRD 类型；对象读取仍由当前身份的 Kubernetes RBAC 决定。")}
       />
       <div className="mb-3 flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
-        <SearchInput value={q} onChange={(value) => updateSearch({ q: value || undefined })} placeholder="搜索 Kind、资源名或 API Group" className="sm:w-72" />
+        <SearchInput value={q} onChange={(value) => updateSearch({ q: value || undefined })} placeholder={tr("搜索 Kind、资源名或 API Group")} className="sm:w-72" />
         <Select value={groupParam ?? ALL_GROUPS} onValueChange={(value) => updateSearch({ group: value === ALL_GROUPS ? undefined : value })}>
-          <SelectTrigger className="w-full sm:w-56" aria-label="API Group 筛选"><SelectValue placeholder="全部 API Group" /></SelectTrigger>
+          <SelectTrigger className="w-full sm:w-56" aria-label={tr("API Group 筛选")}><SelectValue placeholder={tr("全部 API Group")} /></SelectTrigger>
           <SelectContent>
-            <SelectItem value={ALL_GROUPS}>全部 API Group</SelectItem>
+            <SelectItem value={ALL_GROUPS}>{tr("全部 API Group")}</SelectItem>
             {groups.map((item) => <SelectItem key={item || "_core"} value={item || "_core"}>{groupLabel(item)}</SelectItem>)}
           </SelectContent>
         </Select>
         <NamespaceSelect value={namespace} onChange={(value) => updateSearch({ namespace: value || undefined })} />
         <button type="button" aria-pressed={favoritesOnly} onClick={() => setFavoritesOnly((value) => !value)} className={cn("inline-flex h-9 items-center justify-center gap-1.5 whitespace-nowrap rounded-md border px-3 text-sm transition-colors", favoritesOnly ? "border-warning/40 bg-warning/10 text-warning" : "bg-card text-muted-foreground hover:bg-accent")}>
-          <Star className={cn("h-3.5 w-3.5", favoritesOnly && "fill-current")} />只看收藏
+          <Star className={cn("h-3.5 w-3.5", favoritesOnly && "fill-current")} />{tr("只看收藏")}
         </button>
-        <span className="whitespace-nowrap text-xs text-muted-foreground sm:ml-auto">共 {filtered.length} 个资源类型 · {items.length} 个 API 版本</span>
+        <span className="whitespace-nowrap text-xs text-muted-foreground sm:ml-auto">{tr("共 {{v0}} 个资源类型 · {{v1}} 个 API 版本", { v0: filtered.length, v1: items.length })}</span>
       </div>
       {query.data?.warnings?.length ? (
         <div className="mb-3 flex items-start gap-2 rounded-md border border-warning/35 bg-warning/10 px-3 py-2 text-xs text-warning">
           <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0" />
-          <span>{query.data.warnings.join("；")}</span>
+          <span>{query.data.warnings.join(tr("；"))}</span>
         </div>
       ) : null}
       <DataTable
         columns={[
           column.display({
             id: "favorite",
-            header: "收藏",
+            header: tr("收藏"),
             size: 44,
             cell: (info) => {
               const key = resourceTypeKey(info.row.original.group, info.row.original.resource);
               const active = favorites.has(key);
-              return <button type="button" aria-label={`${active ? "取消收藏" : "收藏"} ${info.row.original.kind}`} title={active ? "取消收藏" : "收藏资源类型"} onClick={(event) => { event.stopPropagation(); toggleFavoriteResourceType(key); }} className={cn("grid h-7 w-7 place-items-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground", active && "text-warning")}><Star className={cn("h-4 w-4", active && "fill-current")} /></button>;
+              return <button type="button" aria-label={`${active ? tr("取消收藏") : tr("收藏")} ${info.row.original.kind}`} title={active ? tr("取消收藏") : tr("收藏资源类型")} onClick={(event) => { event.stopPropagation(); toggleFavoriteResourceType(key); }} className={cn("grid h-7 w-7 place-items-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground", active && "text-warning")}><Star className={cn("h-4 w-4", active && "fill-current")} /></button>;
             },
           }),
           column.accessor("kind", {
-            header: "Kind",
+            header: tr("Kind"),
             cell: (info) => (
               <Link {...resourcePath(info.row.original, namespace)} className="inline-flex items-center gap-1 font-medium text-primary hover:underline">
                 {info.getValue()}<ArrowUpRight className="h-3 w-3" aria-hidden="true" />
               </Link>
             ),
           }),
-          column.accessor("resource", { header: "资源名", cell: (info) => <span className="font-mono text-xs">{info.getValue()}</span> }),
+          column.accessor("resource", { header: tr("资源名"), cell: (info) => <span className="font-mono text-xs">{info.getValue()}</span> }),
           column.accessor("group", {
-            header: "API Group / Version",
+            header: tr("API Group / Version"),
             cell: (info) => (
               <div className="flex min-w-0 flex-wrap items-center gap-1.5">
                 <span className={cn("break-all font-mono text-xs", !info.getValue() && "text-muted-foreground")}>{groupLabel(info.getValue())}/{info.row.original.version}</span>
-                {info.row.original.preferred ? <Badge variant="secondary" className="shrink-0">Preferred</Badge> : null}
-                {info.row.original.versions.length > 1 ? <span className="text-[11px] text-muted-foreground">另 {info.row.original.versions.length - 1} 个 served version</span> : null}
+                {info.row.original.preferred ? <Badge variant="secondary" className="shrink-0">{tr("Preferred")}</Badge> : null}
+                {info.row.original.versions.length > 1 ? <span className="text-[11px] text-muted-foreground">{tr("另")} {info.row.original.versions.length - 1} {tr("个 served version")}</span> : null}
               </div>
             ),
           }),
           column.accessor("namespaced", {
-            header: "作用域",
+            header: tr("作用域"),
             cell: (info) => <Badge variant={info.getValue() ? "secondary" : "outline"}>{info.getValue() ? "Namespaced" : "Cluster"}</Badge>,
           }),
           column.accessor("shortNames", {
-            header: "短名称",
+            header: tr("短名称"),
             enableSorting: false,
             cell: (info) => <span className="font-mono text-xs text-muted-foreground">{info.getValue()?.join(", ") || "—"}</span>,
           }),
           column.accessor("verbs", {
-            header: "支持动词",
+            header: tr("支持动词"),
             enableSorting: false,
             cell: (info) => <span className="block max-w-64 truncate font-mono text-[11px] text-muted-foreground">{info.getValue().join(", ")}</span>,
           }),
@@ -152,7 +153,7 @@ export function ResourcesPage() {
         data={filtered}
         loading={query.isLoading}
         stickyFirstColumn={false}
-        empty={<div className="flex flex-col items-center gap-2"><Blocks className="h-6 w-6" /><span>没有匹配的资源类型</span></div>}
+        empty={<div className="flex flex-col items-center gap-2"><Blocks className="h-6 w-6" /><span>{tr("没有匹配的资源类型")}</span></div>}
       />
     </>
   );

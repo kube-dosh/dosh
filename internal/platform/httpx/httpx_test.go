@@ -10,6 +10,7 @@ import (
 	"testing"
 
 	"dosh/internal/domain"
+	"dosh/internal/platform/i18n"
 	"dosh/internal/platform/requestid"
 )
 
@@ -126,6 +127,7 @@ func TestErrorPreservesStableCodeAndSafeDependencyDetail(t *testing.T) {
 func TestErrorMapsDependencyAuthenticationToBadGateway(t *testing.T) {
 	err := domain.WithPublicMessage(domain.ErrDependencyUnauthorized, "镜像仓要求认证，请补充配置凭据")
 	request := httptest.NewRequest(http.MethodGet, "/api/v1/container-registries/protected/repositories", nil)
+	request = request.WithContext(i18n.WithLocale(request.Context(), i18n.SimplifiedChinese))
 	response := httptest.NewRecorder()
 
 	Error(response, request, err)
@@ -312,5 +314,43 @@ func TestJSONListKeepsUnknownTotalAsLowerBound(t *testing.T) {
 		if !strings.Contains(body, want) {
 			t.Fatalf("body = %s, want %s", body, want)
 		}
+	}
+}
+
+func TestJSONLocalizesByAcceptLanguage(t *testing.T) {
+	handler := i18n.Middleware(WithRequestContext(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		JSON(w, http.StatusOK, map[string]any{
+			"summary": "Pod 已就绪",
+			"value":   "状态",
+		})
+	})))
+
+	english := httptest.NewRecorder()
+	englishRequest := httptest.NewRequest(http.MethodGet, "/api/v1/diagnostics/pod", nil)
+	englishRequest.Header.Set("Accept-Language", "en")
+	handler.ServeHTTP(english, englishRequest)
+	if body := english.Body.String(); !strings.Contains(body, `"summary":"Pod ready"`) || !strings.Contains(body, `"value":"状态"`) {
+		t.Fatalf("english body = %s", body)
+	}
+
+	chinese := httptest.NewRecorder()
+	chineseRequest := httptest.NewRequest(http.MethodGet, "/api/v1/diagnostics/pod", nil)
+	chineseRequest.Header.Set("Accept-Language", "zh-CN")
+	handler.ServeHTTP(chinese, chineseRequest)
+	if body := chinese.Body.String(); !strings.Contains(body, `"summary":"Pod 已就绪"`) {
+		t.Fatalf("chinese body = %s", body)
+	}
+}
+
+func TestErrorLocalizesPublicMessage(t *testing.T) {
+	err := domain.WithPublicMessage(domain.ErrDependencyUnauthorized, "存储目录需要管理员先在 Helm 仓库管理中登记可信 Chart 仓库。")
+	request := httptest.NewRequest(http.MethodGet, "/api/v1/container-registries/protected/repositories", nil)
+	request.Header.Set("Accept-Language", "en")
+	response := httptest.NewRecorder()
+
+	Error(response, request, err)
+
+	if body := response.Body.String(); !strings.Contains(body, `"code":"dependency_unauthorized"`) || strings.Contains(body, "存储目录") || !strings.Contains(body, "trusted Chart repository") {
+		t.Fatalf("body = %s", body)
 	}
 }

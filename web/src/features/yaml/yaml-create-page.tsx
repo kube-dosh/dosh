@@ -1,3 +1,4 @@
+import { tr } from "@/lib/i18n";
 import { useDeferredValue, useEffect, useMemo, useRef, useState, type ChangeEvent } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
@@ -112,36 +113,36 @@ const templates: YAMLTemplate[] = [
   {
     id: "deployment",
     label: "Deployment",
-    kind: "无状态工作负载",
-    description: "双副本 Deployment 与容器端口示例",
+    kind: tr("无状态工作负载"),
+    description: tr("双副本 Deployment 与容器端口示例"),
     render: deploymentManifest,
   },
   {
     id: "batch",
-    label: "组合示例",
-    kind: "多资源",
-    description: "ConfigMap、Deployment、Service 三个文档顺序应用",
+    label: tr("组合示例"),
+    kind: tr("多资源"),
+    description: tr("ConfigMap、Deployment、Service 三个文档顺序应用"),
     render: (namespace) => `${configMapManifest(namespace)}---\n${deploymentManifest(namespace)}---\n${serviceManifest(namespace)}`,
   },
   {
     id: "service",
     label: "Service",
-    kind: "服务",
-    description: "ClusterIP Service 与工作负载选择器",
+    kind: tr("服务"),
+    description: tr("ClusterIP Service 与工作负载选择器"),
     render: serviceManifest,
   },
   {
     id: "configmap",
     label: "ConfigMap",
-    kind: "配置",
-    description: "保存非敏感文本配置",
+    kind: tr("配置"),
+    description: tr("保存非敏感文本配置"),
     render: configMapManifest,
   },
   {
     id: "secret",
     label: "Secret",
-    kind: "密钥",
-    description: "使用 stringData 提交明文，由 API Server 负责编码",
+    kind: tr("密钥"),
+    description: tr("使用 stringData 提交明文，由 API Server 负责编码"),
     render: (namespace) => `apiVersion: v1
 kind: Secret
 metadata:
@@ -156,8 +157,8 @@ stringData:
   {
     id: "pvc",
     label: "PVC",
-    kind: "存储",
-    description: "1 GiB ReadWriteOnce 持久卷声明",
+    kind: tr("存储"),
+    description: tr("1 GiB ReadWriteOnce 持久卷声明"),
     render: (namespace) => `apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
@@ -174,8 +175,8 @@ spec:
   {
     id: "ingress",
     label: "Ingress",
-    kind: "路由",
-    description: "将域名流量转发至同名 Service",
+    kind: tr("路由"),
+    description: tr("将域名流量转发至同名 Service"),
     render: (namespace) => `apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
@@ -219,22 +220,22 @@ function ResourceResultLink({ resource }: { resource: YAMLResource }) {
     case "DaemonSet":
     case "Job":
     case "CronJob":
-      return <Link className={className} to="/workloads/$kind/$namespace/$name" params={{ kind: resource.kind.toLowerCase(), namespace, name: resource.name }} search={{}}>查看工作负载</Link>;
+      return <Link className={className} to="/workloads/$kind/$namespace/$name" params={{ kind: resource.kind.toLowerCase(), namespace, name: resource.name }} search={{}}>{tr("查看工作负载")}</Link>;
     case "Pod":
-      return <Link className={className} to="/pods/$namespace/$name" params={{ namespace, name: resource.name }} search={{}}>查看 Pod</Link>;
+      return <Link className={className} to="/pods/$namespace/$name" params={{ namespace, name: resource.name }} search={{}}>{tr("查看 Pod")}</Link>;
     case "Service":
-      return <Link className={className} to="/network/services/$namespace/$name" params={{ namespace, name: resource.name }} search={{}}>查看 Service</Link>;
+      return <Link className={className} to="/network/services/$namespace/$name" params={{ namespace, name: resource.name }} search={{}}>{tr("查看 Service")}</Link>;
     case "Ingress":
-      return <Link className={className} to="/network/ingresses/$namespace/$name" params={{ namespace, name: resource.name }} search={{}}>查看 Ingress</Link>;
+      return <Link className={className} to="/network/ingresses/$namespace/$name" params={{ namespace, name: resource.name }} search={{}}>{tr("查看 Ingress")}</Link>;
     case "PersistentVolumeClaim":
-      return <Link className={className} to="/storage/claims/$namespace/$name" params={{ namespace, name: resource.name }} search={{}}>查看 PVC</Link>;
+      return <Link className={className} to="/storage/claims/$namespace/$name" params={{ namespace, name: resource.name }} search={{}}>{tr("查看 PVC")}</Link>;
     case "PersistentVolume":
-      return <Link className={className} to="/storage/volumes/$name" params={{ name: resource.name }} search={{}}>查看 PV</Link>;
+      return <Link className={className} to="/storage/volumes/$name" params={{ name: resource.name }} search={{}}>{tr("查看 PV")}</Link>;
     case "StorageClass":
-      return <Link className={className} to="/storage/classes/$name" params={{ name: resource.name }} search={{}}>查看 StorageClass</Link>;
+      return <Link className={className} to="/storage/classes/$name" params={{ name: resource.name }} search={{}}>{tr("查看 StorageClass")}</Link>;
     case "ConfigMap":
     case "Secret":
-      return <Link className={className} to="/configuration" search={{ namespace, tab: resource.kind === "Secret" ? "secrets" : "configmaps" }}>查看配置列表</Link>;
+      return <Link className={className} to="/configuration" search={{ namespace, tab: resource.kind === "Secret" ? "secrets" : "configmaps" }}>{tr("查看配置列表")}</Link>;
     default:
       return null;
   }
@@ -273,7 +274,7 @@ export function YAMLCreatePage() {
           const resource = await api.applyYAML(document.source, undefined, dryRun);
           items.push({ target: document, status: "success", resource });
         } catch (error) {
-          items.push({ target: document, status: "error", error: error instanceof Error ? error.message : "YAML 请求失败" });
+          items.push({ target: document, status: "error", error: error instanceof Error ? error.message : tr("YAML 请求失败") });
           return { dryRun, items, total: current.documents.length, stopped: true };
         }
       }
@@ -286,15 +287,15 @@ export function YAMLCreatePage() {
       setExecution(result);
       const successes = result.items.filter((item) => item.status === "success").length;
       if (result.dryRun) {
-        if (result.stopped) toast.error(`Dry Run 在第 ${result.items.length} 个文档失败`);
-        else toast.success(`${successes} 个文档 Dry Run 校验通过`);
+        if (result.stopped) toast.error(tr("Dry Run 在第 {{v0}} 个文档失败", { v0: result.items.length }));
+        else toast.success(tr("{{v0}} 个文档 Dry Run 校验通过", { v0: successes }));
         return;
       }
       if (successes > 0) await queryClient.invalidateQueries();
-      if (result.stopped) toast.error(`应用在第 ${result.items.length} 个文档停止`);
-      else toast.success(`${successes} 个资源已应用`);
+      if (result.stopped) toast.error(tr("应用在第 {{v0}} 个文档停止", { v0: result.items.length }));
+      else toast.success(tr("{{v0}} 个资源已应用", { v0: successes }));
     },
-    onError: (error) => toast.error(error instanceof Error ? error.message : "YAML 应用失败"),
+    onError: (error) => toast.error(error instanceof Error ? error.message : tr("YAML 应用失败")),
     onSettled: () => setProgress(null),
   });
 
@@ -310,11 +311,11 @@ export function YAMLCreatePage() {
   };
   const saveCurrentTemplate = () => {
     const first = inspection.documents[0];
-    const name = first ? `${first.kind} · ${first.name}` : "自定义 YAML 模板";
+    const name = first ? `${first.kind} · ${first.name}` : tr("自定义 YAML 模板");
     saveGenericTemplate(yamlTemplateStorageKey, name, value);
     saveGenericDraft(yamlTemplateStorageKey, value);
     refreshLocalTemplates();
-    toast.success(`已保存本地模板“${name}”`);
+    toast.success(tr("已保存本地模板“{{v0}}”", { v0: name }));
   };
 
   const replaceValue = (next: string) => {
@@ -344,8 +345,8 @@ export function YAMLCreatePage() {
       return;
     }
     replaceValue(result.yaml);
-    const skipped = result.skipped > 0 ? `，跳过 ${result.skipped} 个集群级资源` : "";
-    toast.success(`已写入 ${result.updated} 个文档的命名空间${skipped}`);
+    const skipped = result.skipped > 0 ? tr("，跳过 {{v0}} 个集群级资源", { v0: result.skipped }) : "";
+    toast.success(tr("已写入 {{v0}} 个文档的命名空间{{v1}}", { v0: result.updated, v1: skipped }));
   };
 
   const formatDocument = () => {
@@ -355,15 +356,15 @@ export function YAMLCreatePage() {
       return;
     }
     replaceValue(result.yaml);
-    toast.success("YAML 格式已整理");
+    toast.success(tr("YAML 格式已整理"));
   };
 
   const copyDocument = async () => {
     try {
       await copyText(value);
-      toast.success("YAML 已复制");
+      toast.success(tr("YAML 已复制"));
     } catch {
-      toast.error("复制失败，请手动选择内容复制");
+      toast.error(tr("复制失败，请手动选择内容复制"));
     }
   };
 
@@ -385,14 +386,14 @@ export function YAMLCreatePage() {
     event.target.value = "";
     if (!file) return;
     if (file.size > 1024 * 1024) {
-      toast.error("YAML 文件不能超过 1 MiB");
+      toast.error(tr("YAML 文件不能超过 1 MiB"));
       return;
     }
     try {
       replaceValue(await file.text());
-      toast.success(`已导入 ${file.name}`);
+      toast.success(tr("已导入 {{v0}}", { v0: file.name }));
     } catch {
-      toast.error("读取 YAML 文件失败");
+      toast.error(tr("读取 YAML 文件失败"));
     }
   };
 
@@ -403,16 +404,16 @@ export function YAMLCreatePage() {
   return (
     <>
       <PageHeader
-        title="YAML 创建"
-        breadcrumb="总览 / YAML 创建"
-        description="粘贴一个或多个 Kubernetes YAML 文档，先执行 API Server Dry Run，再按文档顺序创建或合并资源。多个资源不是原子事务。"
-        actions={<Button variant="outline" onClick={restoreTemplate} disabled={apply.isPending}><RotateCcw className="h-4 w-4" />恢复模板</Button>}
+        title={tr("YAML 创建")}
+        breadcrumb={tr("总览 / YAML 创建")}
+        description={tr("粘贴一个或多个 Kubernetes YAML 文档，先执行 API Server Dry Run，再按文档顺序创建或合并资源。多个资源不是原子事务。")}
+        actions={<Button variant="outline" onClick={restoreTemplate} disabled={apply.isPending}><RotateCcw className="h-4 w-4" />{tr("恢复模板")}</Button>}
       />
 
       {!canApply ? (
         <div className="mb-4 flex items-start gap-2 rounded-lg border border-warning/35 bg-warning/10 px-4 py-3 text-sm text-warning" role="alert">
           <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0" />
-          <div><p className="font-medium">当前身份没有 YAML Apply 权限</p><p className="mt-0.5 text-xs">请联系管理员授予目标资源的 create（新建）或 update / patch（更新）权限。后端会按每个文档中的资源类型、命名空间和资源是否存在执行最终 RBAC 检查。</p></div>
+          <div><p className="font-medium">{tr("当前身份没有 YAML Apply 权限")}</p><p className="mt-0.5 text-xs">{tr("请联系管理员授予目标资源的 create（新建）或 update / patch（更新）权限。后端会按每个文档中的资源类型、命名空间和资源是否存在执行最终 RBAC 检查。")}</p></div>
         </div>
       ) : null}
 
@@ -420,11 +421,11 @@ export function YAMLCreatePage() {
         <div className="min-w-0 space-y-4">
           <Card>
             <CardHeader className="pb-3">
-              <CardTitle className="flex items-center gap-2"><FileCode2 className="h-4 w-4 text-primary" />资源模板</CardTitle>
-              <CardDescription>选择模板后可直接修改 YAML；模板仅用于起始内容，不会限制资源字段。</CardDescription>
+              <CardTitle className="flex items-center gap-2"><FileCode2 className="h-4 w-4 text-primary" />{tr("资源模板")}</CardTitle>
+              <CardDescription>{tr("选择模板后可直接修改 YAML；模板仅用于起始内容，不会限制资源字段。")}</CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
-              <div className="flex flex-wrap gap-2" role="group" aria-label="YAML 模板">
+              <div className="flex flex-wrap gap-2" role="group" aria-label={tr("YAML 模板")}>
                 {templates.map((template) => (
                   <Button key={template.id} type="button" size="sm" variant={template.id === templateID ? "default" : "outline"} aria-pressed={template.id === templateID} disabled={apply.isPending} onClick={() => selectTemplate(template.id)} title={template.description}>
                     {template.label}
@@ -432,32 +433,32 @@ export function YAMLCreatePage() {
                 ))}
               </div>
               <div className="flex min-w-0 flex-wrap items-center gap-2 border-t pt-3">
-                <span className="text-xs font-medium text-muted-foreground">本地模板</span>
-                {draft && draft.yaml !== value ? <Button type="button" size="sm" variant="outline" onClick={() => { replaceValue(draft.yaml); toast.success("已恢复最近草稿"); }}><Clock3 className="h-3.5 w-3.5" />最近草稿</Button> : null}
+                <span className="text-xs font-medium text-muted-foreground">{tr("本地模板")}</span>
+                {draft && draft.yaml !== value ? <Button type="button" size="sm" variant="outline" onClick={() => { replaceValue(draft.yaml); toast.success(tr("已恢复最近草稿")); }}><Clock3 className="h-3.5 w-3.5" />{tr("最近草稿")}</Button> : null}
                 {localTemplates.map((item) => (
                   <span key={item.id} className="inline-flex min-w-0 max-w-full items-center rounded-md border bg-card pl-2 text-xs">
-                    <button type="button" onClick={() => { replaceValue(item.yaml); toast.success(`已应用模板“${item.name}”`); }} className="max-w-52 truncate py-1.5 pr-1 text-left hover:text-primary" title={item.name}>{item.name}</button>
-                    <button type="button" aria-label={`删除模板 ${item.name}`} onClick={() => { deleteGenericTemplate(yamlTemplateStorageKey, item.id); refreshLocalTemplates(); toast.success("已删除本地模板"); }} className="ml-1 rounded p-1 text-muted-foreground hover:bg-accent hover:text-foreground"><XCircle className="h-3.5 w-3.5" /></button>
+                    <button type="button" onClick={() => { replaceValue(item.yaml); toast.success(tr("已应用模板“{{v0}}”", { v0: item.name })); }} className="max-w-52 truncate py-1.5 pr-1 text-left hover:text-primary" title={item.name}>{item.name}</button>
+                    <button type="button" aria-label={tr("删除模板 {{v0}}", { v0: item.name })} onClick={() => { deleteGenericTemplate(yamlTemplateStorageKey, item.id); refreshLocalTemplates(); toast.success(tr("已删除本地模板")); }} className="ml-1 rounded p-1 text-muted-foreground hover:bg-accent hover:text-foreground"><XCircle className="h-3.5 w-3.5" /></button>
                   </span>
                 ))}
-                {draft ? <Button type="button" size="sm" variant="ghost" className="h-8 px-2 text-xs text-muted-foreground" onClick={() => { clearGenericDraft(yamlTemplateStorageKey); refreshLocalTemplates(); toast.success("已清除最近草稿"); }}>清除草稿</Button> : null}
-                <Button type="button" size="sm" variant="outline" onClick={saveCurrentTemplate} disabled={!value.trim()} className="ml-auto"><BookmarkPlus className="h-3.5 w-3.5" />另存当前</Button>
+                {draft ? <Button type="button" size="sm" variant="ghost" className="h-8 px-2 text-xs text-muted-foreground" onClick={() => { clearGenericDraft(yamlTemplateStorageKey); refreshLocalTemplates(); toast.success(tr("已清除最近草稿")); }}>{tr("清除草稿")}</Button> : null}
+                <Button type="button" size="sm" variant="outline" onClick={saveCurrentTemplate} disabled={!value.trim()} className="ml-auto"><BookmarkPlus className="h-3.5 w-3.5" />{tr("另存当前")}</Button>
               </div>
               <div className="grid min-w-0 gap-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">
                 <div className="min-w-0 rounded-md border bg-muted/30 px-3 py-2 text-xs text-muted-foreground">
                   <span className="font-medium text-foreground">{templateByID[templateID].label}</span> · {templateByID[templateID].kind} · {templateByID[templateID].description}
                 </div>
                 <div className="flex min-w-0 flex-col gap-1.5 sm:w-[19rem]">
-                  <label className="text-xs font-medium text-muted-foreground">目标命名空间</label>
+                  <label className="text-xs font-medium text-muted-foreground">{tr("目标命名空间")}</label>
                   <div className="flex min-w-0 gap-2">
-                    <NamespaceSelect value={namespace} onChange={changeNamespace} allowAll={false} ariaLabel="目标命名空间" className="min-w-0 flex-1" />
-                    <Button type="button" variant="outline" size="default" className="shrink-0 px-3" onClick={writeNamespace} disabled={apply.isPending || inspection.documents.length === 0 || hasParseErrors} title="将命名空间写入所有命名空间级文档">
-                      <FolderInput className="h-4 w-4" />写入
+                    <NamespaceSelect value={namespace} onChange={changeNamespace} allowAll={false} ariaLabel={tr("目标命名空间")} className="min-w-0 flex-1" />
+                    <Button type="button" variant="outline" size="default" className="shrink-0 px-3" onClick={writeNamespace} disabled={apply.isPending || inspection.documents.length === 0 || hasParseErrors} title={tr("将命名空间写入所有命名空间级文档")}>
+                      <FolderInput className="h-4 w-4" />{tr("写入")}
                     </Button>
                   </div>
                 </div>
               </div>
-              <p className="text-xs text-muted-foreground">切换模板或命名空间时，仅在编辑器内容未修改的情况下重新生成模板。点击“写入”可批量覆盖所有命名空间级文档的 <span className="font-mono">metadata.namespace</span>，集群级资源保持不变。</p>
+              <p className="text-xs text-muted-foreground">{tr("切换模板或命名空间时，仅在编辑器内容未修改的情况下重新生成模板。点击“写入”可批量覆盖所有命名空间级文档的")} <span className="font-mono">metadata.namespace</span>{tr("，集群级资源保持不变。")}</p>
             </CardContent>
           </Card>
 
@@ -465,15 +466,15 @@ export function YAMLCreatePage() {
             <CardHeader className="pb-3">
               <div className="flex min-w-0 flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
                 <div className="min-w-0">
-                  <CardTitle>资源清单</CardTitle>
-                  <CardDescription>支持多个 YAML 文档，按编辑顺序逐个提交。</CardDescription>
+                  <CardTitle>{tr("资源清单")}</CardTitle>
+                  <CardDescription>{tr("支持多个 YAML 文档，按编辑顺序逐个提交。")}</CardDescription>
                 </div>
                 <div className="flex flex-wrap gap-1.5">
                   <input ref={fileInputRef} type="file" accept=".yaml,.yml,.txt,application/yaml,text/yaml,text/plain" className="hidden" onChange={(event) => void importDocument(event)} />
-                  <Button type="button" variant="outline" size="sm" onClick={() => fileInputRef.current?.click()} disabled={apply.isPending}><Upload className="h-3.5 w-3.5" />导入</Button>
-                  <Button type="button" variant="outline" size="sm" onClick={formatDocument} disabled={apply.isPending || hasParseErrors}><WandSparkles className="h-3.5 w-3.5" />格式化</Button>
-                  <Button type="button" variant="outline" size="sm" onClick={() => void copyDocument()} disabled={!value}><Copy className="h-3.5 w-3.5" />复制</Button>
-                  <Button type="button" variant="outline" size="sm" onClick={downloadDocument} disabled={!value}><Download className="h-3.5 w-3.5" />导出</Button>
+                  <Button type="button" variant="outline" size="sm" onClick={() => fileInputRef.current?.click()} disabled={apply.isPending}><Upload className="h-3.5 w-3.5" />{tr("导入")}</Button>
+                  <Button type="button" variant="outline" size="sm" onClick={formatDocument} disabled={apply.isPending || hasParseErrors}><WandSparkles className="h-3.5 w-3.5" />{tr("格式化")}</Button>
+                  <Button type="button" variant="outline" size="sm" onClick={() => void copyDocument()} disabled={!value}><Copy className="h-3.5 w-3.5" />{tr("复制")}</Button>
+                  <Button type="button" variant="outline" size="sm" onClick={downloadDocument} disabled={!value}><Download className="h-3.5 w-3.5" />{tr("导出")}</Button>
                 </div>
               </div>
             </CardHeader>
@@ -481,10 +482,10 @@ export function YAMLCreatePage() {
               <div className={`rounded-md border px-3 py-2 ${hasParseErrors ? "border-destructive/30 bg-destructive/5" : "bg-muted/30"}`}>
                 <div className="flex flex-wrap items-center gap-2 text-xs">
                   <ListChecks className="h-3.5 w-3.5 text-primary" />
-                  <span className="font-medium">{inspection.documents.length} 个有效文档</span>
-                  <span className="text-muted-foreground">· {value.split("\n").length} 行 · {(new TextEncoder().encode(value).length / 1024).toFixed(1)} KiB</span>
-                  {inspection.documents.length > 1 ? <Badge variant="secondary">顺序应用 · 非原子</Badge> : null}
-                  {!hasParseErrors && namespacedMismatch > 0 ? <Badge variant="warning">{namespacedMismatch} 个文档命名空间与目标不同</Badge> : null}
+                  <span className="font-medium">{inspection.documents.length} {tr("个有效文档")}</span>
+                  <span className="text-muted-foreground">· {value.split("\n").length} {tr("行 ·")} {(new TextEncoder().encode(value).length / 1024).toFixed(1)} KiB</span>
+                  {inspection.documents.length > 1 ? <Badge variant="secondary">{tr("顺序应用 · 非原子")}</Badge> : null}
+                  {!hasParseErrors && namespacedMismatch > 0 ? <Badge variant="warning">{namespacedMismatch} {tr("个文档命名空间与目标不同")}</Badge> : null}
                 </div>
                 {hasParseErrors ? (
                   <ul className="mt-2 list-disc space-y-1 pl-5 text-xs text-destructive-strong" role="alert">
@@ -511,39 +512,39 @@ export function YAMLCreatePage() {
                   height="52vh"
                   theme={theme}
                   basicSetup={{ lineNumbers: true, foldGutter: true, highlightActiveLine: true }}
-                  aria-label="YAML 资源清单"
+                  aria-label={tr("YAML 资源清单")}
                 />
               </div>
 
               {progress ? (
-                <div className="flex items-center gap-2 rounded-md border border-primary/20 bg-primary/5 px-3 py-2 text-xs" role="status" aria-label="YAML 执行进度">
+                <div className="flex items-center gap-2 rounded-md border border-primary/20 bg-primary/5 px-3 py-2 text-xs" role="status" aria-label={tr("YAML 执行进度")}>
                   <Loader2 className="h-3.5 w-3.5 animate-spin text-primary" />
-                  正在{progress.dryRun ? "校验" : "应用"} {progress.current}/{progress.total}：<span className="font-mono">{progress.kind} {progress.name}</span>
+                  {tr("正在")}{progress.dryRun ? tr("校验") : tr("应用")} {progress.current}/{progress.total}{tr("：")}<span className="font-mono">{progress.kind} {progress.name}</span>
                 </div>
               ) : null}
 
-              {apply.isError ? <div role="alert" className="rounded-md border border-destructive/30 bg-destructive/5 px-3 py-2 text-sm text-destructive-strong">{apply.error instanceof Error ? apply.error.message : "YAML 应用失败"}</div> : null}
+              {apply.isError ? <div role="alert" className="rounded-md border border-destructive/30 bg-destructive/5 px-3 py-2 text-sm text-destructive-strong">{apply.error instanceof Error ? apply.error.message : tr("YAML 应用失败")}</div> : null}
 
               <div className="flex flex-wrap items-center justify-end gap-2">
                 <Button variant="outline" onClick={() => apply.mutate(true)} disabled={submitDisabled}>
-                  {apply.isPending && apply.variables === true ? <Loader2 className="h-4 w-4 animate-spin" /> : <CheckCircle2 className="h-4 w-4" />}Dry Run
+                  {apply.isPending && apply.variables === true ? <Loader2 className="h-4 w-4 animate-spin" /> : <CheckCircle2 className="h-4 w-4" />}{tr("Dry Run")}
                 </Button>
                 <Button onClick={() => apply.mutate(false)} disabled={submitDisabled}>
-                  {apply.isPending && apply.variables === false ? <Loader2 className="h-4 w-4 animate-spin" /> : <FileCode2 className="h-4 w-4" />}{inspection.documents.length > 1 ? `创建 / 应用 ${inspection.documents.length} 个资源` : "创建 / 应用"}
+                  {apply.isPending && apply.variables === false ? <Loader2 className="h-4 w-4 animate-spin" /> : <FileCode2 className="h-4 w-4" />}{inspection.documents.length > 1 ? tr("创建 / 应用 {{v0}} 个资源", { v0: inspection.documents.length }) : tr("创建 / 应用")}
                 </Button>
               </div>
             </CardContent>
           </Card>
 
           {execution ? (
-            <Card role="status" aria-label={execution.dryRun ? "Dry Run 校验结果" : "YAML 应用结果"} className={execution.stopped ? "border-warning/35" : "border-success/30"}>
+            <Card role="status" aria-label={execution.dryRun ? tr("Dry Run 校验结果") : tr("YAML 应用结果")} className={execution.stopped ? "border-warning/35" : "border-success/30"}>
               <CardHeader className="pb-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <CardTitle className="flex items-center gap-2">
                     {execution.stopped ? <TriangleAlert className="h-4 w-4 text-warning" /> : <CheckCircle2 className="h-4 w-4 text-success" />}
-                    {execution.dryRun ? "Dry Run 结果" : "应用结果"}
+                    {execution.dryRun ? tr("Dry Run 结果") : tr("应用结果")}
                   </CardTitle>
-                  <Badge variant={execution.stopped ? "warning" : "success"}>{execution.items.filter((item) => item.status === "success").length}/{execution.total} 成功</Badge>
+                  <Badge variant={execution.stopped ? "warning" : "success"}>{execution.items.filter((item) => item.status === "success").length}/{execution.total} {tr("成功")}</Badge>
                 </div>
               </CardHeader>
               <CardContent className="space-y-2">
@@ -557,14 +558,14 @@ export function YAMLCreatePage() {
                       </div>
                     </div>
                     <div className="flex flex-wrap items-center gap-3">
-                      {item.resource ? <Button type="button" variant="ghost" size="sm" onClick={() => setResultDialog(item.resource ?? null)}>返回 YAML</Button> : null}
+                      {item.resource ? <Button type="button" variant="ghost" size="sm" onClick={() => setResultDialog(item.resource ?? null)}>{tr("返回 YAML")}</Button> : null}
                       {!execution.dryRun && item.resource ? <ResourceResultLink resource={item.resource} /> : null}
                     </div>
                   </div>
                 ))}
                 {execution.stopped ? (
                   <div className="rounded-md border border-warning/30 bg-warning/10 px-3 py-2 text-xs text-warning">
-                    已在失败文档处停止，剩余 {execution.total - execution.items.length} 个文档未执行。此前已成功应用的资源不会自动回滚。
+                    {tr("已在失败文档处停止，剩余")} {execution.total - execution.items.length} {tr("个文档未执行。此前已成功应用的资源不会自动回滚。")}
                   </div>
                 ) : null}
               </CardContent>
@@ -575,36 +576,36 @@ export function YAMLCreatePage() {
         <aside className="min-w-0 space-y-4">
           <Card>
             <CardHeader>
-              <CardTitle className="flex items-center gap-2"><Info className="h-4 w-4 text-primary" />执行说明</CardTitle>
-              <CardDescription>与应用服务器的交互顺序</CardDescription>
+              <CardTitle className="flex items-center gap-2"><Info className="h-4 w-4 text-primary" />{tr("执行说明")}</CardTitle>
+              <CardDescription>{tr("与应用服务器的交互顺序")}</CardDescription>
             </CardHeader>
             <CardContent className="space-y-3 text-xs text-muted-foreground">
-              <div className="flex gap-2"><span className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-primary/10 font-semibold text-primary">1</span><p>在浏览器中解析文档并检查名称、命名空间和重复目标。</p></div>
-              <div className="flex gap-2"><span className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-primary/10 font-semibold text-primary">2</span><p>先检查资源是否存在，再按 create 或 update / patch 逐文档授权，并记录独立审计事件。</p></div>
-              <div className="flex gap-2"><span className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-primary/10 font-semibold text-primary">3</span><p>Dry Run 模式不会写入；正式应用前，后端仍会为每个文档自动执行一次 API Server Dry Run。</p></div>
-              <div className="flex gap-2"><span className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-primary/10 font-semibold text-primary">4</span><p>按文档顺序 Server-Side Apply，字段管理器为 <span className="font-mono">dosh</span>。</p></div>
+              <div className="flex gap-2"><span className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-primary/10 font-semibold text-primary">1</span><p>{tr("在浏览器中解析文档并检查名称、命名空间和重复目标。")}</p></div>
+              <div className="flex gap-2"><span className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-primary/10 font-semibold text-primary">2</span><p>{tr("先检查资源是否存在，再按 create 或 update / patch 逐文档授权，并记录独立审计事件。")}</p></div>
+              <div className="flex gap-2"><span className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-primary/10 font-semibold text-primary">3</span><p>{tr("Dry Run 模式不会写入；正式应用前，后端仍会为每个文档自动执行一次 API Server Dry Run。")}</p></div>
+              <div className="flex gap-2"><span className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-primary/10 font-semibold text-primary">4</span><p>{tr("按文档顺序 Server-Side Apply，字段管理器为")} <span className="font-mono">dosh</span>{tr("。")}</p></div>
             </CardContent>
           </Card>
 
           <Card>
             <CardHeader>
-              <CardTitle className="flex items-center gap-2"><ShieldCheck className="h-4 w-4 text-primary" />安全边界</CardTitle>
+              <CardTitle className="flex items-center gap-2"><ShieldCheck className="h-4 w-4 text-primary" />{tr("安全边界")}</CardTitle>
             </CardHeader>
             <CardContent className="space-y-2 text-xs text-muted-foreground">
-              <p>多文档顺序提交不是原子事务；某个文档失败时后续文档停止，已成功资源不会回滚。</p>
-              <p>同名资源存在时会按 Server-Side Apply 合并更新，请确认字段所有权和变更范围。</p>
+              <p>{tr("多文档顺序提交不是原子事务；某个文档失败时后续文档停止，已成功资源不会回滚。")}</p>
+              <p>{tr("同名资源存在时会按 Server-Side Apply 合并更新，请确认字段所有权和变更范围。")}</p>
             </CardContent>
           </Card>
 
           <Card>
             <CardHeader>
-              <CardTitle>支持范围</CardTitle>
-              <CardDescription>当前版本允许通过 YAML 管理的资源</CardDescription>
+              <CardTitle>{tr("支持范围")}</CardTitle>
+              <CardDescription>{tr("当前版本允许通过 YAML 管理的资源")}</CardDescription>
             </CardHeader>
             <CardContent className="space-y-3 text-xs">
-              <div><p className="mb-1.5 font-medium">命名空间级</p><div className="flex flex-wrap gap-1.5">{["Pod", "Deployment", "StatefulSet", "DaemonSet", "Job", "CronJob", "Service", "Ingress", "ConfigMap", "Secret", "PVC"].map((kind) => <Badge key={kind} variant="outline" className="font-mono">{kind}</Badge>)}</div></div>
-              <div><p className="mb-1.5 font-medium">集群级</p><div className="flex flex-wrap gap-1.5">{["StorageClass", "PV"].map((kind) => <Badge key={kind} variant="outline" className="font-mono">{kind}</Badge>)}</div></div>
-              <p className="border-t pt-3 text-muted-foreground">前端会预检 API 版本、资源类型、命名空间和 1 MiB 大小上限；后端仍按白名单执行最终校验。暂不支持 Namespace、Node 和 CRD，需要时请使用 Kubernetes 原生工具或扩展后续 API Discovery 能力。</p>
+              <div><p className="mb-1.5 font-medium">{tr("命名空间级")}</p><div className="flex flex-wrap gap-1.5">{["Pod", "Deployment", "StatefulSet", "DaemonSet", "Job", "CronJob", "Service", "Ingress", "ConfigMap", "Secret", "PVC"].map((kind) => <Badge key={kind} variant="outline" className="font-mono">{kind}</Badge>)}</div></div>
+              <div><p className="mb-1.5 font-medium">{tr("集群级")}</p><div className="flex flex-wrap gap-1.5">{["StorageClass", "PV"].map((kind) => <Badge key={kind} variant="outline" className="font-mono">{kind}</Badge>)}</div></div>
+              <p className="border-t pt-3 text-muted-foreground">{tr("前端会预检 API 版本、资源类型、命名空间和 1 MiB 大小上限；后端仍按白名单执行最终校验。暂不支持 Namespace、Node 和 CRD，需要时请使用 Kubernetes 原生工具或扩展后续 API Discovery 能力。")}</p>
             </CardContent>
           </Card>
         </aside>
@@ -615,10 +616,10 @@ export function YAMLCreatePage() {
           <DialogHeader>
             <div className="flex flex-wrap items-start justify-between gap-3 pr-6">
               <div>
-                <DialogTitle>{resultDialog ? resourceIdentity(resultDialog) : "API Server 返回 YAML"}</DialogTitle>
-                <DialogDescription>API Server 规范化后的响应。</DialogDescription>
+                <DialogTitle>{resultDialog ? resourceIdentity(resultDialog) : tr("API Server 返回 YAML")}</DialogTitle>
+                <DialogDescription>{tr("API Server 规范化后的响应。")}</DialogDescription>
               </div>
-              {resultDialog ? <CopyButton value={resultDialog.yaml} label="复制 YAML" /> : null}
+              {resultDialog ? <CopyButton value={resultDialog.yaml} label={tr("复制 YAML")} /> : null}
             </div>
           </DialogHeader>
           <pre className="soft-wrap max-h-[65vh] max-w-full overflow-auto whitespace-pre-wrap rounded-md border bg-muted/20 p-3 font-mono text-xs">{resultDialog?.yaml || ""}</pre>

@@ -1,3 +1,4 @@
+import { tr } from "@/lib/i18n";
 import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
@@ -74,7 +75,7 @@ export function HelmChartVersionUpgradeDialog({
     const others = items.filter((item) => item.name !== release.chart);
     return [...exact, ...others].map((item) => ({
       value: chartKey(item.repositoryId, item.name),
-      label: `${item.name} · ${item.repositoryName} · v${item.version}${item.name === release.chart ? " · 当前 Chart" : ""}`,
+      label: `${item.name} · ${item.repositoryName} · v${item.version}${item.name === release.chart ? tr(" · 当前 Chart") : ""}`,
     }));
   }, [charts.data?.items, release.chart]);
 
@@ -150,14 +151,14 @@ export function HelmChartVersionUpgradeDialog({
     () =>
       (detail.data?.versions ?? []).map((item) => ({
         value: item.version,
-        label: `v${item.version}${item.appVersion ? ` · app ${item.appVersion}` : ""}${item.deprecated ? " · 已弃用" : ""}`,
+        label: `v${item.version}${item.appVersion ? ` · app ${item.appVersion}` : ""}${item.deprecated ? tr(" · 已弃用") : ""}`,
       })),
     [detail.data?.versions],
   );
 
   const planMutation = useMutation({
     mutationFn: () => {
-      if (!selectedChart) throw new Error("请选择目标 Chart");
+      if (!selectedChart) throw new Error(tr("请选择目标 Chart"));
       return api.planHelmChart({
         repositoryId: selectedChart.repositoryId,
         chartName: selectedChart.name,
@@ -182,7 +183,7 @@ export function HelmChartVersionUpgradeDialog({
 
   const executeMutation = useMutation({
     mutationFn: async () => {
-      if (!plan) throw new Error("请先生成升级计划");
+      if (!plan) throw new Error(tr("请先生成升级计划"));
       return api.upgradeHelmChart({
         repositoryId: plan.repositoryId,
         chartName: plan.chartName,
@@ -199,7 +200,7 @@ export function HelmChartVersionUpgradeDialog({
       });
     },
     onSuccess: async (operation) => {
-      toast.success(`已提交 ${operation.releaseName} 的 Chart 升级操作`);
+      toast.success(tr("已提交 {{v0}} 的 Chart 升级操作", { v0: operation.releaseName }));
       onOpenChange(false);
       await queryClient.invalidateQueries({ queryKey: ["helm-releases"] });
       void navigate({ to: "/helm/operations", search: { q: operation.releaseName } });
@@ -231,11 +232,10 @@ export function HelmChartVersionUpgradeDialog({
         <DialogHeader>
           <DialogTitle className="flex min-w-0 items-center gap-2">
             <PackageSearch className="h-5 w-5 shrink-0" />
-            <span className="break-words">更换 Helm Chart 版本</span>
+            <span className="break-words">{tr("更换 Helm Chart 版本")}</span>
           </DialogTitle>
           <DialogDescription className="break-words">
-            从已登记仓库选择目标 Chart 与版本，沿用当前 Release Values
-            作为基础，先生成受控升级计划再执行。
+            {tr("从已登记仓库选择目标 Chart 与版本，沿用当前 Release Values 作为基础，先生成受控升级计划再执行。")}
           </DialogDescription>
         </DialogHeader>
 
@@ -243,26 +243,26 @@ export function HelmChartVersionUpgradeDialog({
           <div className="min-w-0 space-y-4">
             <div className="min-w-0 rounded-md border bg-muted/25 px-3 py-2 text-xs leading-5">
               <p className="break-all">
-                <span className="text-muted-foreground">Release：</span>
+                <span className="text-muted-foreground">{tr("Release：")}</span>
                 <span className="font-medium">
                   {release.namespace}/{release.name}
                 </span>
               </p>
               <p className="break-all">
-                <span className="text-muted-foreground">当前 Chart：</span>
+                <span className="text-muted-foreground">{tr("当前 Chart：")}</span>
                 <span className="font-mono">
                   {release.chart} v{release.chartVersion}
                 </span>
-                <span className="text-muted-foreground"> · revision #{release.revision}</span>
+                <span className="text-muted-foreground"> · {tr("revision #")}{release.revision}</span>
               </p>
             </div>
 
             <div className="grid min-w-0 gap-4 sm:grid-cols-2">
               <div className="min-w-0 space-y-1.5">
-                <Label htmlFor="helm-chart-switch-chart">目标 Chart</Label>
+                <Label htmlFor="helm-chart-switch-chart">{tr("目标 Chart")}</Label>
                 <SearchableSelect
                   id="helm-chart-switch-chart"
-                  label="目标 Chart"
+                  label={tr("目标 Chart")}
                   value={selectedChartKey}
                   options={chartOptions}
                   onChange={(value) => {
@@ -274,20 +274,20 @@ export function HelmChartVersionUpgradeDialog({
                   allowManual={false}
                   placeholder={
                     charts.isLoading
-                      ? "正在读取 Chart 目录…"
+                      ? tr("正在读取 Chart 目录…")
                       : chartOptions.length
-                        ? "搜索 Chart 名称或仓库"
-                        : "没有可用 Chart"
+                        ? tr("搜索 Chart 名称或仓库")
+                        : tr("没有可用 Chart")
                   }
-                  searchPlaceholder="搜索 Chart 名称或仓库…"
+                  searchPlaceholder={tr("搜索 Chart 名称或仓库…")}
                   disabled={charts.isLoading || chartOptions.length === 0}
                 />
               </div>
               <div className="min-w-0 space-y-1.5">
-                <Label htmlFor="helm-chart-switch-version">目标版本</Label>
+                <Label htmlFor="helm-chart-switch-version">{tr("目标版本")}</Label>
                 <SearchableSelect
                   id="helm-chart-switch-version"
-                  label="目标版本"
+                  label={tr("目标版本")}
                   value={version}
                   options={versionOptions}
                   onChange={(value) => {
@@ -298,12 +298,12 @@ export function HelmChartVersionUpgradeDialog({
                   allowManual={false}
                   placeholder={
                     detail.isLoading
-                      ? "正在读取版本…"
+                      ? tr("正在读取版本…")
                       : versionOptions.length
-                        ? "选择 Chart 版本"
-                        : "没有可用版本"
+                        ? tr("选择 Chart 版本")
+                        : tr("没有可用版本")
                   }
-                  searchPlaceholder="搜索版本或 appVersion…"
+                  searchPlaceholder={tr("搜索版本或 appVersion…")}
                   disabled={detail.isLoading || versionOptions.length === 0}
                 />
               </div>
@@ -311,37 +311,35 @@ export function HelmChartVersionUpgradeDialog({
 
             {charts.isError ? (
               <p role="alert" className="break-words rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-xs text-destructive-strong">
-                无法读取 Chart 目录：{charts.error.message}
+                {tr("无法读取 Chart 目录：")}{charts.error.message}
               </p>
             ) : null}
             {detail.isError ? (
               <p role="alert" className="break-words rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-xs text-destructive-strong">
-                无法读取目标 Chart：{detail.error.message}
+                {tr("无法读取目标 Chart：")}{detail.error.message}
               </p>
             ) : null}
             {charts.data && chartOptions.length === 0 ? (
               <p className="rounded-md border border-warning/35 bg-warning/10 px-3 py-2 text-xs text-warning">
-                当前没有启用的 Chart 仓库。请先在仓库管理中登记并同步 Chart。
+                {tr("当前没有启用的 Chart 仓库。请先在仓库管理中登记并同步 Chart。")}
               </p>
             ) : null}
             {selectedChart && selectedChart.name !== release.chart ? (
               <div className="flex items-start gap-2 rounded-md border border-warning/35 bg-warning/10 px-3 py-2 text-xs text-warning">
                 <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0" />
                 <span className="break-words">
-                  目标 Chart 名称与当前 Release 不同。只有明确进行 Chart
-                  迁移时才应继续，资源所有权和保留对象需要人工核对。
+                  {tr("目标 Chart 名称与当前 Release 不同。只有明确进行 Chart 迁移时才应继续，资源所有权和保留对象需要人工核对。")}
                 </span>
               </div>
             ) : null}
             {selectedChart && !targetChanged ? (
               <p className="rounded-md border bg-muted/25 px-3 py-2 text-xs text-muted-foreground">
-                目标 Chart 与版本仍是当前值。继续只会基于增量 Values 生成新的
-                revision；如需只修改配置，可直接使用 Release 的 Values 升级。
+                {tr("目标 Chart 与版本仍是当前值。继续只会基于增量 Values 生成新的 revision；如需只修改配置，可直接使用 Release 的 Values 升级。")}
               </p>
             ) : null}
 
             <div className="min-w-0 space-y-1.5">
-              <Label htmlFor="helm-chart-switch-values">Values Override（YAML）</Label>
+              <Label htmlFor="helm-chart-switch-values">{tr("Values Override（YAML）")}</Label>
               <Textarea
                 id="helm-chart-switch-values"
                 value={values}
@@ -354,8 +352,7 @@ export function HelmChartVersionUpgradeDialog({
                 placeholder={"replicaCount: 3\nimage:\n  tag: \"1.27.0\"\n"}
               />
               <p className="text-xs leading-5 text-muted-foreground">
-                留空会沿用 Release 当前 Values；填写内容会作为增量覆盖。服务端会用目标版本的
-                values.schema.json 校验，并在计划中遮蔽敏感字段。
+                {tr("留空会沿用 Release 当前 Values；填写内容会作为增量覆盖。服务端会用目标版本的 values.schema.json 校验，并在计划中遮蔽敏感字段。")}
               </p>
             </div>
 
@@ -382,7 +379,7 @@ export function HelmChartVersionUpgradeDialog({
                 onClick={() => onOpenChange(false)}
                 disabled={planMutation.isPending}
               >
-                取消
+                {tr("取消")}
               </Button>
               <Button
                 type="button"
@@ -394,7 +391,7 @@ export function HelmChartVersionUpgradeDialog({
                 ) : (
                   <Boxes className="h-4 w-4" />
                 )}
-                生成升级计划
+                {tr("生成升级计划")}
               </Button>
             </DialogFooter>
           </div>
@@ -402,56 +399,56 @@ export function HelmChartVersionUpgradeDialog({
           <div className="min-w-0 space-y-4">
             <div className="grid min-w-0 gap-2 rounded-md border bg-muted/25 p-3 text-sm sm:grid-cols-2">
               <p className="min-w-0 break-all">
-                <span className="text-muted-foreground">Release：</span>
+                <span className="text-muted-foreground">{tr("Release：")}</span>
                 <span className="font-medium">
                   {plan.namespace}/{plan.releaseName}
                 </span>
               </p>
               <p className="min-w-0 break-all">
-                <span className="text-muted-foreground">Revision：</span>
-                当前 #{release.revision} → 计划 #{plan.currentRevision ? plan.currentRevision + 1 : release.revision + 1}
+                <span className="text-muted-foreground">{tr("Revision：")}</span>
+                {tr("当前 #")}{release.revision} {tr("→ 计划 #")}{plan.currentRevision ? plan.currentRevision + 1 : release.revision + 1}
               </p>
               <p className="min-w-0 break-all">
-                <span className="text-muted-foreground">当前 Chart：</span>
+                <span className="text-muted-foreground">{tr("当前 Chart：")}</span>
                 <span className="font-mono">
                   {release.chart} v{release.chartVersion}
                 </span>
               </p>
               <p className="min-w-0 break-all">
-                <span className="text-muted-foreground">目标 Chart：</span>
+                <span className="text-muted-foreground">{tr("目标 Chart：")}</span>
                 <span className="font-mono">
                   {plan.chartName} v{plan.chartVersion}
                 </span>
               </p>
               <p className="min-w-0 break-all">
-                <span className="text-muted-foreground">资源：</span>
-                {plan.resources.length} 项 · {plan.hookCount} Hook · {plan.crdCount} CRD
+                <span className="text-muted-foreground">{tr("资源：")}</span>
+                {plan.resources.length} {tr("项 ·")} {plan.hookCount} {tr("Hook")} · {plan.crdCount} {tr("CRD")}
               </p>
               <p className="min-w-0 break-all font-mono text-xs">
-                <span className="text-muted-foreground">包摘要：</span>
+                <span className="text-muted-foreground">{tr("包摘要：")}</span>
                 {plan.digest}
               </p>
               <p className="min-w-0 break-all font-mono text-xs sm:col-span-2">
-                <span className="text-muted-foreground">计划摘要：</span>
+                <span className="text-muted-foreground">{tr("计划摘要：")}</span>
                 {plan.planDigest}
               </p>
               <p className="min-w-0 break-all sm:col-span-2">
-                <span className="text-muted-foreground">执行策略：</span>
-                超时 {plan.options.timeoutSeconds}s · 历史 {plan.options.maxHistory} 个 ·{" "}
-                {plan.options.wait ? "等待就绪" : "不等待"} ·{" "}
-                {plan.options.atomic ? "原子回滚" : "非原子"}
+                <span className="text-muted-foreground">{tr("执行策略：")}</span>
+                {tr("超时")} {plan.options.timeoutSeconds}{tr("s · 历史")} {plan.options.maxHistory} {tr("个 ·")}{" "}
+                {plan.options.wait ? tr("等待就绪") : tr("不等待")} ·{" "}
+                {plan.options.atomic ? tr("原子回滚") : tr("非原子")}
               </p>
             </div>
 
             {plan.supplyChain ? (
               <div className="min-w-0 rounded-md border border-success/25 bg-success/5 px-3 py-2 text-xs text-muted-foreground">
-                <p className="font-medium text-success">OCI 供应链校验通过 · {plan.supplyChain.policy}</p>
-                <p className="mt-1 break-all font-mono">Manifest {plan.supplyChain.manifestDigest || "—"}</p>
-                <p className="break-all font-mono">Chart 包 {plan.supplyChain.chartDigest || "—"}</p>
-                {plan.supplyChain.issuer ? <p className="mt-1 break-all">Issuer：{plan.supplyChain.issuer}</p> : null}
-                {plan.supplyChain.subject ? <p className="mt-1 break-all">Subject：{plan.supplyChain.subject}</p> : null}
-                {plan.supplyChain.keyFingerprint ? <p className="mt-1 break-all font-mono">Key：{plan.supplyChain.keyFingerprint}</p> : null}
-                {plan.supplyChain.attestationVerified ? <p className="mt-1">in-toto Attestation 已验证</p> : null}
+                <p className="font-medium text-success">{tr("OCI 供应链校验通过 ·")} {plan.supplyChain.policy}</p>
+                <p className="mt-1 break-all font-mono">{tr("Manifest")} {plan.supplyChain.manifestDigest || "—"}</p>
+                <p className="break-all font-mono">{tr("Chart 包")} {plan.supplyChain.chartDigest || "—"}</p>
+                {plan.supplyChain.issuer ? <p className="mt-1 break-all">{tr("Issuer：")}{plan.supplyChain.issuer}</p> : null}
+                {plan.supplyChain.subject ? <p className="mt-1 break-all">{tr("Subject：")}{plan.supplyChain.subject}</p> : null}
+                {plan.supplyChain.keyFingerprint ? <p className="mt-1 break-all font-mono">{tr("Key：")}{plan.supplyChain.keyFingerprint}</p> : null}
+                {plan.supplyChain.attestationVerified ? <p className="mt-1">{tr("in-toto Attestation 已验证")}</p> : null}
               </div>
             ) : null}
 
@@ -469,13 +466,12 @@ export function HelmChartVersionUpgradeDialog({
             <div className="flex items-start gap-2 rounded-md border border-primary/20 bg-primary/5 px-3 py-2 text-xs text-muted-foreground">
               <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
               <span className="break-words">
-                计划已锁定目标包摘要、Values、目标资源和当前 revision；执行前
-                Release 若发生变化会被拒绝，需要重新生成计划。
+                {tr("计划已锁定目标包摘要、Values、目标资源和当前 revision；执行前 Release 若发生变化会被拒绝，需要重新生成计划。")}
               </span>
             </div>
 
             <div className="min-w-0 space-y-2">
-              <p className="text-sm font-medium">渲染资源预检</p>
+              <p className="text-sm font-medium">{tr("渲染资源预检")}</p>
               <div className="grid min-w-0 gap-2 sm:grid-cols-2">
                 {plan.resources.map((resource) => (
                   <div
@@ -489,8 +485,8 @@ export function HelmChartVersionUpgradeDialog({
                       <Badge variant="secondary" className="max-w-full">
                         <span className="truncate">{resource.kind}</span>
                       </Badge>
-                      {resource.hook ? <Badge variant="outline">Hook</Badge> : null}
-                      {resource.crd ? <Badge variant="outline">CRD</Badge> : null}
+                      {resource.hook ? <Badge variant="outline">{tr("Hook")}</Badge> : null}
+                      {resource.crd ? <Badge variant="outline">{tr("CRD")}</Badge> : null}
                     </div>
                     <p className="mt-1 break-all font-mono text-xs">
                       {resource.namespace ? `${resource.namespace}/` : ""}
@@ -503,7 +499,7 @@ export function HelmChartVersionUpgradeDialog({
                 ))}
                 {plan.resources.length === 0 ? (
                   <p className="rounded-md border border-dashed px-3 py-4 text-sm text-muted-foreground">
-                    该 Chart 不包含可部署资源。
+                    {tr("该 Chart 不包含可部署资源。")}
                   </p>
                 ) : null}
               </div>
@@ -511,23 +507,23 @@ export function HelmChartVersionUpgradeDialog({
 
             <details className="min-w-0 rounded-md border">
               <summary className="cursor-pointer px-3 py-2 text-sm font-medium">
-                查看脱敏后的渲染清单
+                {tr("查看脱敏后的渲染清单")}
               </summary>
               <pre className="max-h-64 overflow-auto whitespace-pre-wrap break-words border-t bg-muted/20 p-3 text-xs">
-                {plan.manifest || "（空）"}
+                {plan.manifest || tr("（空）")}
               </pre>
             </details>
 
             <div className="min-w-0 space-y-1.5 rounded-md border border-warning/30 p-3">
               <Label htmlFor="helm-chart-switch-confirmation">
-                输入 Release 名称确认
+                {tr("输入 Release 名称确认")}
               </Label>
               <p className="break-words text-xs text-muted-foreground">
-                请输入{" "}
+                {tr("请输入")}{" "}
                 <code className="break-all rounded bg-muted px-1 py-0.5 font-mono">
                   {release.name}
                 </code>{" "}
-                后执行。升级会真实修改集群并创建新的 Helm revision。
+                {tr("后执行。升级会真实修改集群并创建新的 Helm revision。")}
               </p>
               <Input
                 id="helm-chart-switch-confirmation"
@@ -556,7 +552,7 @@ export function HelmChartVersionUpgradeDialog({
                 disabled={executeMutation.isPending}
               >
                 <ArrowLeft className="h-4 w-4" />
-                修改配置
+                {tr("修改配置")}
               </Button>
               <Button
                 type="button"
@@ -568,7 +564,7 @@ export function HelmChartVersionUpgradeDialog({
                 ) : (
                   <PackageSearch className="h-4 w-4" />
                 )}
-                确认升级
+                {tr("确认升级")}
               </Button>
             </DialogFooter>
           </div>

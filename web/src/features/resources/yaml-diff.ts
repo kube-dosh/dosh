@@ -1,3 +1,4 @@
+import { tr } from "@/lib/i18n";
 export type DiffKind = "context" | "added" | "removed" | "meta";
 
 export interface DiffLine {
@@ -25,7 +26,7 @@ export function diffYAML(before: string, after: string): DiffLine[] {
   const oldMiddle = oldLines.slice(prefix, oldEnd);
   const newMiddle = newLines.slice(prefix, newEnd);
   if (oldMiddle.length > MAX_LCS_LINES || newMiddle.length > MAX_LCS_LINES) {
-    result.push({ kind: "meta", text: `变更过大，仅显示移除 ${oldMiddle.length} 行、新增 ${newMiddle.length} 行；请以 YAML 全文为准` });
+    result.push({ kind: "meta", text: tr("变更过大，仅显示移除 {{v0}} 行、新增 {{v1}} 行；请以 YAML 全文为准", { v0: oldMiddle.length, v1: newMiddle.length }) });
     oldMiddle.forEach((text, index) => result.push({ kind: "removed", text, oldLine: prefix + index + 1 }));
     newMiddle.forEach((text, index) => result.push({ kind: "added", text, newLine: prefix + index + 1 }));
   } else {

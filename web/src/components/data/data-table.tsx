@@ -1,3 +1,4 @@
+import { tr } from "@/lib/i18n";
 import { useState, type ReactNode } from "react";
 import {
   flexRender,
@@ -74,13 +75,13 @@ export function DataTable<T>({ columns, data, loading = false, empty, pageSize =
       {pagination?.warnings?.length ? (
         <div className="flex items-start gap-2 border-b border-warning/30 bg-warning/10 px-4 py-2 text-xs text-warning">
           <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0" />
-          <span>{pagination.warnings.join("；")}</span>
+          <span>{pagination.warnings.join(tr("；"))}</span>
         </div>
       ) : null}
       {pageLocalSorting ? (
         <div className="flex items-start gap-2 border-b bg-muted/30 px-4 py-2 text-xs text-muted-foreground">
           <ArrowUpDown className="mt-0.5 h-4 w-4 shrink-0" />
-          <span>当前排序仅作用于本页；切换分页后会按服务端顺序展示。</span>
+          <span>{tr("当前排序仅作用于本页；切换分页后会按服务端顺序展示。")}</span>
         </div>
       ) : null}
       <Table style={{ minWidth: `${minimumWidth}px` }}>
@@ -109,7 +110,7 @@ export function DataTable<T>({ columns, data, loading = false, empty, pageSize =
                     {header.isPlaceholder ? null : (
                       <button
                         type="button"
-                        title={pagination ? "仅对当前页排序" : undefined}
+                        title={pagination ? tr("仅对当前页排序") : undefined}
                         className={cn("flex min-w-0 max-w-full items-center gap-1", sortable ? "cursor-pointer hover:text-foreground" : "cursor-default")}
                         onClick={sortable ? header.column.getToggleSortingHandler() : undefined}
                       >
@@ -157,27 +158,27 @@ export function DataTable<T>({ columns, data, loading = false, empty, pageSize =
                 </TableCell>
               ))}
             </TableRow>
-          )) : <TableEmpty colSpan={columns.length}>{empty ?? "暂无数据"}</TableEmpty>}
+          )) : <TableEmpty colSpan={columns.length}>{empty ?? tr("暂无数据")}</TableEmpty>}
         </TableBody>
       </Table>
       {pagination ? (pagination.page > 1 || pagination.hasMore || (pagination.totalKnown && pagination.total > pagination.pageSize)) ? (
         <div className="flex items-center justify-between gap-3 border-t bg-card px-4 py-3 text-xs text-muted-foreground">
           <span aria-live="polite">
             {pagination.totalKnown
-              ? `共 ${pagination.total} 条 · 第 ${pagination.page} / ${Math.max(1, Math.ceil(pagination.total / pagination.pageSize))} 页`
-              : `已加载 ${data.length} 条 · 第 ${pagination.page} 页${pagination.hasMore ? " · 还有更多" : ""}`}
+              ? tr("共 {{v0}} 条 · 第 {{v1}} / {{v2}} 页", { v0: pagination.total, v1: pagination.page, v2: Math.max(1, Math.ceil(pagination.total / pagination.pageSize)) })
+              : tr("已加载 {{v0}} 条 · 第 {{v1}} 页{{v2}}", { v0: data.length, v1: pagination.page, v2: pagination.hasMore ? " · 还有更多" : "" })}
           </span>
           <div className="flex items-center gap-1">
-            <Button variant="outline" size="icon-sm" aria-label="上一页" onClick={pagination.onPrevious} disabled={!(pagination.canPrevious ?? pagination.page > 1)}><ChevronLeft className="h-4 w-4" /></Button>
-            <Button variant="outline" size="icon-sm" aria-label="下一页" onClick={pagination.onNext} disabled={!pagination.hasMore}><ChevronRight className="h-4 w-4" /></Button>
+            <Button variant="outline" size="icon-sm" aria-label={tr("上一页")} onClick={pagination.onPrevious} disabled={!(pagination.canPrevious ?? pagination.page > 1)}><ChevronLeft className="h-4 w-4" /></Button>
+            <Button variant="outline" size="icon-sm" aria-label={tr("下一页")} onClick={pagination.onNext} disabled={!pagination.hasMore}><ChevronRight className="h-4 w-4" /></Button>
           </div>
         </div>
       ) : null : table.getPageCount() > 1 ? (
         <div className="flex items-center justify-between border-t bg-card px-4 py-3 text-xs text-muted-foreground">
-          <span aria-live="polite">共 {data.length} 条 · 第 {table.getState().pagination.pageIndex + 1} / {table.getPageCount()} 页</span>
+          <span aria-live="polite">{tr("共 {{v0}} 条 · 第 {{v1}} / {{v2}} 页", { v0: data.length, v1: table.getState().pagination.pageIndex + 1, v2: table.getPageCount() })}</span>
           <div className="flex items-center gap-1">
-            <Button variant="outline" size="icon-sm" aria-label="上一页" onClick={() => table.previousPage()} disabled={!table.getCanPreviousPage()}><ChevronLeft className="h-4 w-4" /></Button>
-            <Button variant="outline" size="icon-sm" aria-label="下一页" onClick={() => table.nextPage()} disabled={!table.getCanNextPage()}><ChevronRight className="h-4 w-4" /></Button>
+            <Button variant="outline" size="icon-sm" aria-label={tr("上一页")} onClick={() => table.previousPage()} disabled={!table.getCanPreviousPage()}><ChevronLeft className="h-4 w-4" /></Button>
+            <Button variant="outline" size="icon-sm" aria-label={tr("下一页")} onClick={() => table.nextPage()} disabled={!table.getCanNextPage()}><ChevronRight className="h-4 w-4" /></Button>
           </div>
         </div>
       ) : null}

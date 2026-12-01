@@ -1,3 +1,4 @@
+import { tr } from "@/lib/i18n";
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Check, ChevronDown, Search } from "lucide-react";
@@ -8,7 +9,7 @@ export interface SearchableSelectOption {
   label: string;
 }
 
-export function SearchableSelect({ id, label, value, options, onChange, onManualSelect, placeholder, searchPlaceholder = "输入关键字搜索…", allowManual = true, disabled = false }: {
+export function SearchableSelect({ id, label, value, options, onChange, onManualSelect, placeholder, searchPlaceholder = tr("输入关键字搜索…"), allowManual = true, disabled = false }: {
   id: string;
   label: string;
   value: string;
@@ -179,7 +180,7 @@ export function SearchableSelect({ id, label, value, options, onChange, onManual
               className="h-7 min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-muted-foreground"
               placeholder={searchPlaceholder}
               role="searchbox"
-              aria-label={`搜索 ${label}`}
+              aria-label={tr("搜索 {{v0}}", { v0: label })}
               aria-controls={listboxId}
               aria-activedescendant={itemCount > 0 ? `${listboxId}-option-${activeIndex}` : undefined}
               autoComplete="off"
@@ -209,7 +210,7 @@ export function SearchableSelect({ id, label, value, options, onChange, onManual
               }}
             />
           </div>
-          <div id={listboxId} role="listbox" aria-label={`${label}选项列表`} className="min-h-0 flex-1 overflow-y-auto p-1">
+          <div id={listboxId} role="listbox" aria-label={tr("{{v0}}选项列表", { v0: label })} className="min-h-0 flex-1 overflow-y-auto p-1">
             {filteredOptions.map((option, index) => {
               const selectedOption = option.value === value;
               return (
@@ -229,7 +230,7 @@ export function SearchableSelect({ id, label, value, options, onChange, onManual
                 </button>
               );
             })}
-            {filteredOptions.length === 0 ? <p className="px-3 py-2 text-sm text-muted-foreground">没有匹配项</p> : null}
+            {filteredOptions.length === 0 ? <p className="px-3 py-2 text-sm text-muted-foreground">{tr("没有匹配项")}</p> : null}
             {allowManual ? (
               <button
                 id={`${listboxId}-option-${filteredOptions.length}`}
@@ -241,7 +242,7 @@ export function SearchableSelect({ id, label, value, options, onChange, onManual
                 onMouseEnter={() => setActiveIndex(filteredOptions.length)}
                 onClick={() => selectOption(filteredOptions.length)}
               >
-                手动输入
+                {tr("手动输入")}
               </button>
             ) : null}
           </div>
@@ -252,7 +253,7 @@ export function SearchableSelect({ id, label, value, options, onChange, onManual
   );
 }
 
-export function SearchableMultiSelect({ id, label, values, options, onChange, onManualSelect, placeholder, searchPlaceholder = "输入关键字搜索…", disabled = false }: {
+export function SearchableMultiSelect({ id, label, values, options, onChange, onManualSelect, placeholder, searchPlaceholder = tr("输入关键字搜索…"), disabled = false }: {
   id: string;
   label: string;
   values: string[];
@@ -296,8 +297,8 @@ export function SearchableMultiSelect({ id, label, values, options, onChange, on
   const triggerText = selectedOptions.length === 0
     ? placeholder
     : selectedOptions.length <= 2
-      ? selectedOptions.map((option) => option.label).join("、")
-      : `已选择 ${selectedOptions.length} 项`;
+      ? selectedOptions.map((option) => option.label).join(tr("、"))
+      : tr("已选择 {{v0}} 项", { v0: selectedOptions.length });
 
   const updatePosition = () => {
     const trigger = triggerRef.current;
@@ -438,7 +439,7 @@ export function SearchableMultiSelect({ id, label, values, options, onChange, on
               className="h-7 min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-muted-foreground"
               placeholder={searchPlaceholder}
               role="searchbox"
-              aria-label={`搜索 ${label}`}
+              aria-label={tr("搜索 {{v0}}", { v0: label })}
               aria-controls={listboxId}
               aria-activedescendant={itemCount > 0 ? `${listboxId}-option-${activeIndex}` : undefined}
               autoComplete="off"
@@ -469,10 +470,10 @@ export function SearchableMultiSelect({ id, label, values, options, onChange, on
             />
           </div>
           <div className="flex shrink-0 items-center justify-between gap-2 border-b px-2 py-1.5">
-            <button type="button" className="text-xs text-primary underline-offset-4 hover:underline disabled:pointer-events-none disabled:opacity-50" disabled={filteredOptions.length === 0} onClick={selectAllFiltered}>全选当前结果</button>
-            <button type="button" className="text-xs text-muted-foreground underline-offset-4 hover:underline disabled:pointer-events-none disabled:opacity-50" disabled={values.length === 0} onClick={() => onChange([])}>清空</button>
+            <button type="button" className="text-xs text-primary underline-offset-4 hover:underline disabled:pointer-events-none disabled:opacity-50" disabled={filteredOptions.length === 0} onClick={selectAllFiltered}>{tr("全选当前结果")}</button>
+            <button type="button" className="text-xs text-muted-foreground underline-offset-4 hover:underline disabled:pointer-events-none disabled:opacity-50" disabled={values.length === 0} onClick={() => onChange([])}>{tr("清空")}</button>
           </div>
-          <div id={listboxId} role="listbox" aria-label={`${label}选项列表`} aria-multiselectable="true" className="min-h-0 flex-1 overflow-y-auto p-1">
+          <div id={listboxId} role="listbox" aria-label={tr("{{v0}}选项列表", { v0: label })} aria-multiselectable="true" className="min-h-0 flex-1 overflow-y-auto p-1">
             {filteredOptions.map((option, index) => {
               const selectedOption = values.includes(option.value);
               return (
@@ -492,7 +493,7 @@ export function SearchableMultiSelect({ id, label, values, options, onChange, on
                 </button>
               );
             })}
-            {filteredOptions.length === 0 ? <p className="px-3 py-2 text-sm text-muted-foreground">没有匹配项</p> : null}
+            {filteredOptions.length === 0 ? <p className="px-3 py-2 text-sm text-muted-foreground">{tr("没有匹配项")}</p> : null}
             {onManualSelect ? (
               <button
                 id={`${listboxId}-option-${filteredOptions.length}`}
@@ -504,7 +505,7 @@ export function SearchableMultiSelect({ id, label, values, options, onChange, on
                 onMouseEnter={() => setActiveIndex(filteredOptions.length)}
                 onClick={() => toggleOption(filteredOptions.length)}
               >
-                手动输入
+                {tr("手动输入")}
               </button>
             ) : null}
           </div>

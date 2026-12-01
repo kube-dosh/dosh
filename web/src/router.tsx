@@ -1,3 +1,4 @@
+import { tr } from "@/lib/i18n";
 import { createRootRoute, createRoute, createRouter, lazyRouteComponent, Outlet } from "@tanstack/react-router";
 import { AppShell } from "@/components/layout/app-shell";
 import { ErrorState } from "@/components/feedback/states";
@@ -43,9 +44,9 @@ const rootRoute = createRootRoute({
     <div className="grid min-h-screen place-items-center bg-background p-6">
       <div className="w-full max-w-md rounded-xl border bg-card p-8 text-center shadow-panel">
         <p className="text-5xl font-semibold tracking-tight text-primary">404</p>
-        <h1 className="mt-4 text-lg font-semibold">页面不存在</h1>
-        <p className="mt-2 text-sm text-muted-foreground">请求的页面可能已移动，或地址输入有误。</p>
-        <Button asChild className="mt-6"><Link to="/">返回总览</Link></Button>
+        <h1 className="mt-4 text-lg font-semibold">{tr("页面不存在")}</h1>
+        <p className="mt-2 text-sm text-muted-foreground">{tr("请求的页面可能已移动，或地址输入有误。")}</p>
+        <Button asChild className="mt-6"><Link to="/">{tr("返回总览")}</Link></Button>
       </div>
     </div>
   ),

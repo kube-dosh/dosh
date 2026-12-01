@@ -7308,6 +7308,10 @@ components:
     UserPreferences:
       type: object
       properties:
+        locale:
+          type: string
+          enum: [en, zh-CN]
+          description: Persisted UI locale. The console defaults to English.
         favorites:
           type: array
           maxItems: 100

@@ -25,6 +25,7 @@ type SavedResourceViewPreference struct {
 // UserPreferences is deliberately limited to UI navigation and view state. It
 // must never contain Secret values, command output, or arbitrary user blobs.
 type UserPreferences struct {
+	Locale        string                                   `json:"locale,omitempty"`
 	Favorites     []string                                 `json:"favorites,omitempty"`
 	Recent        []RecentResourcePreference               `json:"recent,omitempty"`
 	SavedViews    map[string][]SavedResourceViewPreference `json:"savedViews,omitempty"`
