@@ -11,6 +11,22 @@ export function useResourcePreferencesSync(enabled: boolean) {
   const revision = useResourcePreferencesRevision();
   const loaded = useRef(false);
   const lastSaved = useRef("");
+  const saveTimer = useRef<number | null>(null);
+  const saveRequest = useRef<AbortController | null>(null);
+
+  useEffect(() => {
+    const cancelPendingSave = () => {
+      if (saveTimer.current !== null) window.clearTimeout(saveTimer.current);
+      saveTimer.current = null;
+      saveRequest.current?.abort();
+      saveRequest.current = null;
+    };
+    window.addEventListener("pagehide", cancelPendingSave);
+    return () => {
+      window.removeEventListener("pagehide", cancelPendingSave);
+      cancelPendingSave();
+    };
+  }, []);
 
   useEffect(() => {
     if (!enabled || loaded.current) return;
@@ -34,13 +50,21 @@ export function useResourcePreferencesSync(enabled: boolean) {
     if (!enabled || !loaded.current) return;
     const current = comparableSnapshot();
     if (current === lastSaved.current) return;
-    const timer = window.setTimeout(() => {
-      void api.savePreferences(resourcePreferencesSnapshot()).then(() => {
+    saveTimer.current = window.setTimeout(() => {
+      saveTimer.current = null;
+      const controller = new AbortController();
+      saveRequest.current = controller;
+      void api.savePreferences(resourcePreferencesSnapshot(), { signal: controller.signal }).then(() => {
         lastSaved.current = current;
       }).catch(() => {
         // Cross-device sync is best effort; localStorage remains the fallback.
+      }).finally(() => {
+        if (saveRequest.current === controller) saveRequest.current = null;
       });
     }, 900);
-    return () => window.clearTimeout(timer);
+    return () => {
+      if (saveTimer.current !== null) window.clearTimeout(saveTimer.current);
+      saveTimer.current = null;
+    };
   }, [enabled, revision]);
 }

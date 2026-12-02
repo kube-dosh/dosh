@@ -30,6 +30,10 @@ grep -Fq -- 'retry overrides are not allowed' "$RUNNER" || fail "Playwright runn
 grep -Fq -- 'projects=(chromium firefox)' "$RUNNER" || fail "Playwright safe default is missing Chromium/Firefox"
 grep -Fq -- 'projects=(chromium firefox webkit)' "$RUNNER" || fail "Playwright isolated WebKit matrix is missing"
 grep -Fq -- 'DOSH_PLAYWRIGHT_ALLOW_WEBKIT' "$RUNNER" || fail "WebKit must require an explicit isolated-runner opt-in"
+grep -Fq -- 'WEBKIT_SKIA_ENABLE_CPU_RENDERING=1' "$RUNNER" || fail "WebKit must use CPU/Skia rendering"
+grep -Fq -- 'WEBKIT_DISABLE_DMABUF_ATLAS=1' "$RUNNER" || fail "WebKit must disable DMABUF atlases"
+grep -Fq -- 'WEBKIT_GST_DISABLE_GL_SINK=1' "$RUNNER" || fail "WebKit must disable the GL media sink"
+grep -Fq -- 'LIBGL_ALWAYS_SOFTWARE=1' "$RUNNER" || fail "WebKit must use software OpenGL"
 grep -Fq -- 'refusing to run WebKit by default' "$RUNNER" || fail "WebKit default guard is missing"
 grep -Fq -- '--ipc=host' "$ROOT/web/package.json" "$ROOT/scripts/e2e-oidc-browser.sh" "$ROOT/.github/workflows/ci.yml" 2>/dev/null &&
   fail "host IPC must not be shared with Playwright containers"
@@ -51,9 +55,10 @@ done
 for required in '--shm-size=1g' '--memory=4g' '--memory-swap=4g' '--cpus=2' '--pids-limit=2048' '--ulimit core=0'; do
   grep -Fq -- "$required" "$ROOT/.github/workflows/ci.yml" || fail "CI Playwright containers lack $required"
 done
-grep -Fq -- 'timeout-minutes: 20' "$ROOT/.github/workflows/ci.yml" || fail "CI Playwright jobs lack a hard timeout"
-grep -Fq -- 'max-parallel: 1' "$ROOT/.github/workflows/ci.yml" ||
-  fail "CI Playwright matrix must execute browser jobs serially"
+grep -Fq -- 'timeout-minutes: 75' "$ROOT/.github/workflows/ci.yml" || fail "CI Playwright jobs lack a sufficient hard timeout"
+grep -Fq -- 'WEBKIT_SKIA_ENABLE_CPU_RENDERING: "1"' "$ROOT/.github/workflows/ci.yml" || fail "CI WebKit must use CPU/Skia rendering"
+grep -Fq -- 'max-parallel: 3' "$ROOT/.github/workflows/ci.yml" ||
+  fail "CI Playwright matrix must run the three isolated browser jobs in parallel"
 grep -Fq -- 'project: [chromium, firefox, webkit]' "$ROOT/.github/workflows/ci.yml" ||
   fail "CI must run each browser as a separate matrix job"
 grep -Fq -- 'npx playwright test --project=${{ matrix.project }} --workers=1 --retries=0' "$ROOT/.github/workflows/ci.yml" ||

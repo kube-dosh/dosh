@@ -1,6 +1,4 @@
 import i18n from "i18next";
-import en from "@/locales/en.json";
-import zh from "@/locales/zh.json";
 
 export const SUPPORTED_LOCALES = ["en", "zh-CN"] as const;
 export type Locale = (typeof SUPPORTED_LOCALES)[number];
@@ -51,6 +49,16 @@ const documentCopy: Record<Locale, { title: string; description: string }> = {
   },
 };
 
+type TranslationCatalog = Record<string, string>;
+
+const localeLoaders: Record<Locale, () => Promise<{ default: TranslationCatalog }>> = {
+  en: () => import("@/locales/en.json"),
+  "zh-CN": () => import("@/locales/zh.json"),
+};
+
+const loadedLocales = new Set<Locale>();
+let initPromise: Promise<void> | undefined;
+
 function applyDocumentLocale(locale: Locale) {
   if (typeof document === "undefined") return;
   document.documentElement.lang = locale;
@@ -61,22 +69,44 @@ function applyDocumentLocale(locale: Locale) {
 const initialLocale = resolveInitialLocale();
 activeLocale = initialLocale;
 
-void i18n.init({
-  resources: {
-    en: { translation: en },
-    "zh-CN": { translation: zh },
-  },
-  lng: initialLocale,
-  fallbackLng: false,
-  supportedLngs: [...SUPPORTED_LOCALES],
-  keySeparator: false,
-  nsSeparator: false,
-  initImmediate: false,
-  interpolation: { escapeValue: false },
-  returnNull: false,
-});
+async function loadLocaleCatalog(locale: Locale): Promise<TranslationCatalog> {
+  return (await localeLoaders[locale]()).default;
+}
 
-applyDocumentLocale(initialLocale);
+/**
+ * Initialize i18n with only the active locale. Keeping translation catalogs
+ * out of the synchronous module graph prevents every visitor from downloading
+ * both languages before the first screen can render.
+ */
+export function initI18n(locale: Locale = resolveInitialLocale()): Promise<void> {
+  if (!initPromise) {
+    activeLocale = locale;
+    initPromise = (async () => {
+      const translation = await loadLocaleCatalog(locale);
+      await i18n.init({
+        resources: { [locale]: { translation } },
+        lng: locale,
+        fallbackLng: false,
+        supportedLngs: [...SUPPORTED_LOCALES],
+        keySeparator: false,
+        nsSeparator: false,
+        initImmediate: false,
+        interpolation: { escapeValue: false },
+        returnNull: false,
+      });
+      loadedLocales.add(locale);
+      applyDocumentLocale(locale);
+    })();
+  }
+  return initPromise;
+}
+
+async function ensureLocaleCatalog(locale: Locale) {
+  if (loadedLocales.has(locale)) return;
+  const translation = await loadLocaleCatalog(locale);
+  i18n.addResourceBundle(locale, "translation", translation, true, true);
+  loadedLocales.add(locale);
+}
 
 let trCacheLocale: Locale | undefined;
 let trCacheSize = 0;
@@ -98,6 +128,7 @@ function syncCacheLocale() {
  * key degrades to readable source copy rather than an opaque identifier.
  */
 export function tr(key: string, values?: Record<string, unknown>): string {
+  if (!initPromise) return key;
   syncCacheLocale();
   if (!values && trCache.has(key)) return trCache.get(key)!;
   const translated = i18n.t(key, values);
@@ -124,6 +155,8 @@ export function persistLocale(locale: Locale) {
 
 /** Apply a locale without reloading. Primarily used while hydrating preferences. */
 export async function applyLocale(locale: Locale) {
+  await initI18n();
+  await ensureLocaleCatalog(locale);
   activeLocale = locale;
   persistLocale(locale);
   await i18n.changeLanguage(locale);

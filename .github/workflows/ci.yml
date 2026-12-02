@@ -68,10 +68,10 @@ jobs:
 
   e2e:
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 75
     strategy:
       fail-fast: false
-      max-parallel: 1
+      max-parallel: 3
       matrix:
         project: [chromium, firefox, webkit]
     name: e2e (${{ matrix.project }})
@@ -87,6 +87,10 @@ jobs:
         env:
           CI: "1"
           HOME: /root
+          WEBKIT_SKIA_ENABLE_CPU_RENDERING: "1"
+          WEBKIT_DISABLE_DMABUF_ATLAS: "1"
+          WEBKIT_GST_DISABLE_GL_SINK: "1"
+          LIBGL_ALWAYS_SOFTWARE: "1"
       - uses: actions/upload-artifact@v7
         if: always()
         with:

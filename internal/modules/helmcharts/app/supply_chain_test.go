@@ -159,13 +159,13 @@ func TestInstallIdempotencyConcurrentSameKeyExecutesOnce(t *testing.T) {
 	if first.ID != second.ID {
 		t.Fatalf("concurrent idempotent operations = %s / %s", first.ID, second.ID)
 	}
-	if executor.started.Load() != 1 {
-		t.Fatalf("executor installs = %d, want 1", executor.started.Load())
-	}
 	select {
 	case <-executor.entered:
 	case <-time.After(2 * time.Second):
 		t.Fatal("install executor did not start")
+	}
+	if executor.started.Load() != 1 {
+		t.Fatalf("executor installs = %d, want 1", executor.started.Load())
 	}
 	close(executor.release)
 	finished := waitForHelmOperation(t, repository, first.ID)

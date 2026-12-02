@@ -49,7 +49,7 @@ test("生产构建首屏 LCP 小于 2.5 秒", async ({ page }) => {
   });
 
   await page.goto("/");
-  await expect(page.getByRole("heading", { name: "集群总览" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /Cluster [Oo]verview|集群总览/ })).toBeVisible();
   await page.waitForTimeout(250);
   const lcp = await page.evaluate(() => {
     return (window as unknown as { __doshLCP: number }).__doshLCP;

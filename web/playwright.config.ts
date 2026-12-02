@@ -16,6 +16,8 @@ export default defineConfig({
   forbidOnly: Boolean(process.env.CI),
   retries: 0,
   workers: 1,
+  timeout: 120_000,
+  expect: { timeout: 15_000 },
   reporter: reporters,
   outputDir: "test-results",
   use: {

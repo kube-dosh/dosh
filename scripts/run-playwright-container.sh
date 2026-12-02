@@ -7,7 +7,7 @@ MEMORY=${DOSH_PLAYWRIGHT_MEMORY:-4g}
 CPUS=${DOSH_PLAYWRIGHT_CPUS:-2}
 SHM_SIZE=${DOSH_PLAYWRIGHT_SHM_SIZE:-1g}
 PIDS_LIMIT=${DOSH_PLAYWRIGHT_PIDS_LIMIT:-2048}
-TIMEOUT=${DOSH_PLAYWRIGHT_TIMEOUT:-20m}
+TIMEOUT=${DOSH_PLAYWRIGHT_TIMEOUT:-75m}
 CONFIG=${DOSH_PLAYWRIGHT_CONFIG:-}
 HOST_NETWORK=${DOSH_PLAYWRIGHT_HOST_NETWORK:-0}
 DRY_RUN=${DOSH_PLAYWRIGHT_DRY_RUN:-0}
@@ -123,6 +123,16 @@ for project in "${projects[@]}"; do
   command+=("--project=$project")
   command+=("${extra_args[@]}")
 
+  project_env=()
+  if [[ "$project" == webkit ]]; then
+    project_env=(
+      -e WEBKIT_SKIA_ENABLE_CPU_RENDERING=1
+      -e WEBKIT_DISABLE_DMABUF_ATLAS=1
+      -e WEBKIT_GST_DISABLE_GL_SINK=1
+      -e LIBGL_ALWAYS_SOFTWARE=1
+    )
+  fi
+
   log "Running Playwright for ${project} with memory=${MEMORY}, cpus=${CPUS}, shm=${SHM_SIZE}, pids=${PIDS_LIMIT}, timeout=${TIMEOUT}"
   run_args=(
     timeout --foreground --signal=TERM --kill-after=30s "$TIMEOUT"
@@ -135,6 +145,7 @@ for project in "${projects[@]}"; do
       --ulimit core=0
       -v "$ROOT:/work:Z" -w /work/web
       -e CI=1
+      "${project_env[@]}"
       "${forward_env[@]}"
       "$IMAGE" "${command[@]}"
   )

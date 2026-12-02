@@ -388,7 +388,7 @@ export function HelmRepositoriesPage() {
             </DialogDescription>
           </DialogHeader>
           <form className="min-w-0 space-y-4" onSubmit={submit}>
-            <div className="grid min-w-0 gap-4 sm:grid-cols-2">
+            <div className="grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-2">
               <div className="min-w-0 space-y-1.5"><Label htmlFor="helm-repo-name">{tr("名称")}</Label><Input id="helm-repo-name" value={form.name} onChange={(event) => update("name", event.target.value)} placeholder="Bitnami" maxLength={128} required /></div>
               <div className="min-w-0 space-y-1.5">
                 <Label htmlFor="helm-repo-protocol">{tr("仓库类型")}</Label>

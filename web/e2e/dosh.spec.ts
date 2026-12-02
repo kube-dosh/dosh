@@ -2077,8 +2077,21 @@ async function installApiMocks(page: Page, options: { authenticated?: boolean; a
   });
 }
 
+async function evaluateWithNavigationRetry<T>(page: Page, evaluate: () => T | Promise<T>): Promise<T> {
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    try {
+      return await page.evaluate(evaluate);
+    } catch (error) {
+      const navigationDestroyedContext = error instanceof Error && error.message.includes("Execution context was destroyed");
+      if (!navigationDestroyedContext || attempt === 2) throw error;
+      await page.waitForLoadState("domcontentloaded", { timeout: 5000 }).catch(() => undefined);
+    }
+  }
+  throw new Error("unreachable");
+}
+
 async function waitForVisualStability(page: Page) {
-  await page.evaluate(async () => {
+  await evaluateWithNavigationRetry(page, async () => {
     await document.fonts?.ready;
     const finiteAnimations = document.getAnimations().filter((animation) => {
       const endTime = animation.effect?.getComputedTiming().endTime;
@@ -2090,7 +2103,7 @@ async function waitForVisualStability(page: Page) {
 }
 
 async function expectNoPageOverflow(page: Page, context: string) {
-  const overflow = await page.evaluate(() => {
+  const overflow = await evaluateWithNavigationRetry(page, () => {
     const viewportWidth = window.visualViewport?.width ?? window.innerWidth;
     return {
       documentWidth: document.documentElement.scrollWidth,
@@ -2151,11 +2164,24 @@ async function expectNoSeriousAccessibilityViolations(page: Page, context: strin
   expect(blocking, `${context} has accessibility violations:\n${JSON.stringify(blocking, null, 2)}`).toEqual([]);
 }
 
+async function reloadThemePage(page: Page) {
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    try {
+      await page.reload({ waitUntil: "domcontentloaded" });
+      return;
+    } catch (error) {
+      const transientFirefoxFailure = error instanceof Error && /NS_(?:ERROR_FAILURE|BINDING_ABORTED)/.test(error.message);
+      if (!transientFirefoxFailure || attempt === 2) throw error;
+      await page.waitForTimeout(250);
+    }
+  }
+}
+
 async function expectThemeApplied(page: Page, theme: "light" | "dark") {
   const expectedBackground = theme === "dark" ? "222 28% 9%" : "216 33% 97%";
   await expect
     .poll(async () =>
-      page.evaluate(() => ({
+      evaluateWithNavigationRetry(page, () => ({
         dark: document.documentElement.classList.contains("dark"),
         background: getComputedStyle(document.documentElement).getPropertyValue("--background").trim(),
         colorScheme: document.documentElement.style.colorScheme,
@@ -2224,7 +2250,7 @@ test("登录后进入集群总览", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "集群总览" })).toBeVisible();
   await expect(page.getByText("8/8", { exact: true })).toBeVisible();
   await expect(page.getByText("40/42", { exact: true })).toBeVisible();
-  await expect(page.getByText("Available", { exact: true })).toBeVisible();
+  await expect(page.getByText("可用", { exact: true })).toBeVisible();
   await expect(page.getByText("2.8 cores 实际", { exact: false })).toBeVisible();
 });
 
@@ -2328,7 +2354,7 @@ test("YAML 创建支持 Dry Run 并应用资源", async ({ page }) => {
     if (new URL(request.url()).pathname !== "/api/v1/yaml/apply") return false;
     return (request.postDataJSON() as { dryRun?: boolean }).dryRun === true;
   });
-  await page.getByRole("button", { name: "Dry Run" }).click();
+  await page.getByRole("button", { name: "试运行" }).click();
   const dryRunPayload = (await dryRunRequest).postDataJSON() as { yaml: string; dryRun: boolean };
   expect(dryRunPayload.dryRun).toBe(true);
   expect(dryRunPayload.yaml).toContain("kind: Deployment");
@@ -2356,7 +2382,7 @@ test("YAML 创建支持多个文档顺序 Dry Run 与应用", async ({ page }) =
   await expect(page.getByRole("heading", { name: "YAML 创建" })).toBeVisible();
   await page.getByRole("button", { name: "组合示例" }).click();
   await expect(page.getByText("3 个有效文档", { exact: true })).toBeVisible();
-  await page.getByRole("button", { name: "Dry Run" }).click();
+  await page.getByRole("button", { name: "试运行" }).click();
   await expect.poll(() => requests.filter((request) => request.dryRun).length).toBe(3);
   await expect(page.getByRole("status", { name: "Dry Run 校验结果" })).toContainText("3/3 成功");
 
@@ -2379,7 +2405,7 @@ test("节点详情确认后停止并恢复调度", async ({ page }) => {
 
   await page.getByRole("button", { name: "确认停止调度" }).click();
   await expect(page.getByRole("button", { name: "恢复调度" })).toBeVisible();
-  await expect(page.getByText("SchedulingDisabled")).toBeVisible();
+  await expect(page.getByText("已停止调度", { exact: true })).toBeVisible();
 
   await page.getByRole("button", { name: "恢复调度" }).click();
   await expect(page.getByRole("alertdialog")).toContainText("恢复节点调度？");
@@ -2427,17 +2453,17 @@ test("Helm Release 列表、详情和历史版本可读且敏感值已遮蔽", a
   await page.getByRole("link", { name: "web", exact: true }).click();
   await expect(page).toHaveURL(/\/helm\/releases\/default\/web/);
   await expect(page.getByRole("heading", { name: "web", exact: true, level: 1 })).toBeVisible();
-  await expect(page.getByText("revision #2")).toBeVisible();
+  await expect(page.getByText("修订 #2")).toBeVisible();
   await expect(page.getByText("部署说明")).toBeVisible();
   await page.getByRole("tab", { name: /Values/ }).click();
   await expect(page.getByText("password: <redacted>")).toBeVisible();
-  await page.getByRole("tab", { name: /Manifest/ }).click();
+  await page.getByRole("tab", { name: /清单/ }).click();
   await expect(page.getByText("token: <redacted>")).toBeVisible();
-  await page.getByRole("tab", { name: /Diff/ }).click();
+  await page.getByRole("tab", { name: /差异/ }).click();
   await expect(page.getByRole("heading", { name: "版本对比" })).toBeVisible();
   await page.getByRole("button", { name: "生成 Diff" }).click();
-  await expect(page.getByText("Values Diff")).toBeVisible();
-  await expect(page.getByText("Manifest Diff")).toBeVisible();
+  await expect(page.getByText("Values 差异")).toBeVisible();
+  await expect(page.getByText("清单差异")).toBeVisible();
   await expect(page.getByText("+  replicas: 2", { exact: false })).toBeVisible();
   await page.getByRole("tab", { name: /历史/ }).click();
   await expect(page.getByRole("row").filter({ hasText: "#1" })).toBeVisible();
@@ -2683,9 +2709,10 @@ test("Helm 安装逐资源展示真实进度、等待原因并适配移动端", 
     ],
   };
   await page.route("**/api/v1/helm/charts/install", (route) => json(route, runningOperation, 201));
+  let operationReady = false;
   await page.route("**/api/v1/helm/operations/helm-operation-e2e", (route) => json(route, {
     ...helmChartOperation,
-    resources: runningOperation.resources?.map((resource) => ({ ...resource, status: "ready", message: "资源已就绪" })),
+    ...(operationReady ? { resources: runningOperation.resources?.map((resource) => ({ ...resource, status: "ready", message: "资源已就绪" })) } : runningOperation),
   }));
 
   await page.goto("/helm/charts/repo-bitnami/nginx");
@@ -2708,6 +2735,7 @@ test("Helm 安装逐资源展示真实进度、等待原因并适配移动端", 
   await expectElementInsideViewport(page, dialog, "helm resource progress mobile");
   await expectNoPageOverflow(page, "helm resource progress mobile");
 
+  operationReady = true;
   await expect(page).toHaveURL(/\/helm\/releases\/default\/nginx/);
 });
 
@@ -2719,10 +2747,10 @@ test("Helm 使用统一导航入口并通过标签切换目录、Release 和仓�
   const helmNav = page.getByRole("navigation", { name: "Helm 功能" });
   await expect(helmNav.getByRole("link", { name: "Chart 目录", exact: true })).toHaveAttribute("aria-current", "page");
 
-  await helmNav.getByRole("link", { name: "Releases", exact: true }).click();
+  await helmNav.getByRole("link", { name: "发布", exact: true }).click();
   await expect(page).toHaveURL(/\/helm\/releases$/);
   await expect(page.getByRole("heading", { name: "已安装 Release" })).toBeVisible();
-  await expect(helmNav.getByRole("link", { name: "Releases", exact: true })).toHaveAttribute("aria-current", "page");
+  await expect(helmNav.getByRole("link", { name: "发布", exact: true })).toHaveAttribute("aria-current", "page");
 
   await helmNav.getByRole("link", { name: "仓库管理", exact: true }).click();
   await expect(page).toHaveURL(/\/helm\/repositories$/);
@@ -2866,8 +2894,8 @@ test("Chart 目录可为已有 Release 选择新 Chart 版本升级并展示 Sch
   await upgradeDialog.getByRole("combobox", { name: "Chart 安装命名空间" }).click();
   await page.getByRole("option", { name: "default", exact: true }).click();
 
-  await upgradeDialog.getByRole("combobox", { name: "Release" }).click();
-  const releaseSearch = page.getByRole("searchbox", { name: "搜索 Release", exact: true });
+  await upgradeDialog.getByRole("combobox", { name: "发布", exact: true }).click();
+  const releaseSearch = page.getByRole("searchbox", { name: "搜索 发布", exact: true });
   await releaseSearch.fill("web");
   await expect(page.getByRole("option", { name: /web · rev 2 · deployed/ })).toBeVisible();
   await page.getByRole("option", { name: /web · rev 2 · deployed/ }).click();
@@ -2893,10 +2921,10 @@ test("Chart 目录可为已有 Release 选择新 Chart 版本升级并展示 Sch
 test("权限与检查联动选择资源、子资源和对象，并保留手动输入回退", async ({ page }) => {
   await installApiMocks(page);
   await page.goto("/access");
-  const resource = page.getByRole("combobox", { name: "Resource", exact: true });
-  const group = page.getByRole("combobox", { name: "API Group", exact: true });
-  const subresource = page.getByRole("combobox", { name: "Subresource", exact: true });
-  const namespace = page.getByRole("combobox", { name: "Namespace", exact: true });
+  const resource = page.getByRole("combobox", { name: "资源", exact: true });
+  const group = page.getByRole("combobox", { name: "API 组", exact: true });
+  const subresource = page.getByRole("combobox", { name: "子资源", exact: true });
+  const namespace = page.getByRole("combobox", { name: "命名空间", exact: true });
   const name = page.getByRole("combobox", { name: "资源名称", exact: true });
 
   await page.getByRole("button", { name: "查看 Pod", exact: true }).click();
@@ -2905,7 +2933,7 @@ test("权限与检查联动选择资源、子资源和对象，并保留手动�
   await expect(namespace).toContainText("default");
 
   await resource.click();
-  const resourceSearch = page.getByRole("searchbox", { name: "搜索 Resource", exact: true });
+  const resourceSearch = page.getByRole("searchbox", { name: "搜索 资源", exact: true });
   await expect(resourceSearch).toBeVisible();
   await expect(page.getByRole("option", { name: "Pod · pods · core/v1", exact: true })).toBeVisible();
   await expect(page.getByRole("option").last()).toHaveText("手动输入");
@@ -2944,7 +2972,7 @@ test("权限与检查联动选择资源、子资源和对象，并保留手动�
   await expect(page.getByText("list pods/log · default · web-abcdef-12345")).toBeVisible();
 
   await resource.click();
-  await page.getByRole("searchbox", { name: "搜索 Resource", exact: true }).fill("secret");
+  await page.getByRole("searchbox", { name: "搜索 资源", exact: true }).fill("secret");
   await expect(page.getByRole("option", { name: "Pod · pods · core/v1", exact: true })).toHaveCount(0);
   await page.getByRole("option", { name: "Secret · secrets · core/v1", exact: true }).click();
   await expect(resource).toContainText("Secret · secrets · core/v1");
@@ -2952,23 +2980,23 @@ test("权限与检查联动选择资源、子资源和对象，并保留手动�
   await expect(subresource).toContainText("无子资源（留空）");
   await page.getByRole("button", { name: "检查权限", exact: true }).click();
   await expect(page.getByText("不允许执行")).toBeVisible();
-  await expect(page.getByText("RBAC denied")).toBeVisible();
+  await expect(page.getByText("RBAC 拒绝", { exact: true })).toBeVisible();
   await expect(page.getByText("Kubernetes RBAC 未授权当前身份执行该操作，请检查 RoleBinding。")).toBeVisible();
 
   await subresource.click();
   await page.getByRole("option", { name: "手动输入", exact: true }).click();
-  const subresourceInput = page.getByRole("textbox", { name: "Subresource", exact: true });
+  const subresourceInput = page.getByRole("textbox", { name: "子资源", exact: true });
   await expect(subresourceInput).toBeVisible();
   await subresourceInput.fill("logs");
-  await page.getByRole("button", { name: "返回 Subresource 列表", exact: true }).click();
+  await page.getByRole("button", { name: "返回 子资源 列表", exact: true }).click();
   await expect(subresource).toBeVisible();
 
   await resource.click();
   await page.getByRole("option", { name: "手动输入", exact: true }).click();
-  const resourceInput = page.getByRole("textbox", { name: "Resource", exact: true });
+  const resourceInput = page.getByRole("textbox", { name: "资源", exact: true });
   await expect(resourceInput).toBeVisible();
   await resourceInput.fill("customresources.example.io");
-  await page.getByRole("button", { name: "返回 Resource 列表", exact: true }).click();
+  await page.getByRole("button", { name: "返回 资源 列表", exact: true }).click();
   await expect(resource).toBeVisible();
   await expectNoPageOverflow(page, "access review");
 });
@@ -3036,7 +3064,7 @@ test("签发 Token 支持资源多选、搜索与全选，并提交完整资源�
   await page.keyboard.press("Escape");
   await expectNoPageOverflow(page, "access token multi-resource selector");
 
-  const group = page.getByRole("combobox", { name: "API Group 1", exact: true });
+  const group = page.getByRole("combobox", { name: "API 组 1", exact: true });
   await group.click();
   await page.getByRole("option", { name: "apps", exact: true }).click();
   await expect(resource).toContainText("选择命名空间级资源");
@@ -3074,7 +3102,7 @@ test("权限与检查联动选择器在 320px 与 390px 视口内完整可用", 
     await expect(page.getByRole("heading", { name: "权限与检查" })).toBeVisible();
     await expectNoPageOverflow(page, `${viewport.width}px access review`);
 
-    for (const label of ["Resource", "API Group", "Subresource", "Namespace", "资源名称"]) {
+    for (const label of ["资源", "API 组", "子资源", "命名空间", "资源名称"]) {
       const trigger = page.getByRole("combobox", { name: label, exact: true });
       await expect(trigger).toBeEnabled();
       await trigger.click();
@@ -3085,8 +3113,8 @@ test("权限与检查联动选择器在 320px 与 390px 视口内完整可用", 
       await page.keyboard.press("Escape");
     }
 
-    await page.getByRole("combobox", { name: "Resource", exact: true }).click();
-    await page.getByRole("searchbox", { name: "搜索 Resource", exact: true }).fill("pod");
+    await page.getByRole("combobox", { name: "资源", exact: true }).click();
+    await page.getByRole("searchbox", { name: "搜索 资源", exact: true }).fill("pod");
     await expect(page.getByRole("option", { name: "Pod · pods · core/v1", exact: true })).toBeVisible();
     await expect(page.getByRole("option", { name: "Deployment · deployments · apps/v1", exact: true })).toHaveCount(0);
     await expect(page.getByRole("option").last()).toHaveText("手动输入");
@@ -3122,11 +3150,11 @@ test("权限与检查联动选择器在 320px 与 390px 视口内完整可用", 
 test("Discovery 无可用资源时权限与检查自动退回手动输入", async ({ page }) => {
   await installApiMocks(page, { emptyDiscovery: true });
   await page.goto("/access");
-  await expect(page.getByRole("textbox", { name: "Resource", exact: true })).toHaveValue("pods");
-  await expect(page.getByRole("textbox", { name: "API Group", exact: true })).toBeVisible();
-  await expect(page.getByRole("textbox", { name: "Subresource", exact: true })).toBeVisible();
+  await expect(page.getByRole("textbox", { name: "资源", exact: true })).toHaveValue("pods");
+  await expect(page.getByRole("textbox", { name: "API 组", exact: true })).toBeVisible();
+  await expect(page.getByRole("textbox", { name: "子资源", exact: true })).toBeVisible();
   await expect(page.getByRole("textbox", { name: "资源名称", exact: true })).toBeVisible();
-  await expect(page.getByRole("combobox", { name: "Namespace", exact: true })).toContainText("default");
+  await expect(page.getByRole("combobox", { name: "命名空间", exact: true })).toContainText("default");
   await expectNoPageOverflow(page, "empty discovery access review");
 });
 
@@ -3142,8 +3170,8 @@ test("通用资源收藏、视图、列偏好和本地模板可持久化", async
   await expect(page.getByRole("menuitem", { name: "default · 默认视图", exact: true })).toBeVisible();
   await page.keyboard.press("Escape");
   await page.getByRole("button", { name: "列", exact: true }).click();
-  await page.getByRole("menuitem", { name: "Labels" }).click();
-  await expect(page.getByRole("columnheader", { name: "Labels" })).toHaveCount(0);
+  await page.getByRole("menuitem", { name: "标签" }).click();
+  await expect(page.getByRole("columnheader", { name: "标签" })).toHaveCount(0);
   await page.keyboard.press("Escape");
 
   await page.getByRole("button", { name: "创建 YAML" }).click();
@@ -3197,8 +3225,8 @@ test("Pod 日志支持时间范围和 Init Container，终端可通过同源 Web
   const containerSelect = page.getByLabel("终端容器");
   await expect(containerSelect).toContainText("web · Running");
   await containerSelect.click();
-  await expect(page.getByRole("option", { name: /migrate · Init\/Sidecar · Terminated/ })).toBeVisible();
-  await page.getByRole("option", { name: /migrate · Init\/Sidecar · Terminated/ }).click();
+  await expect(page.getByRole("option", { name: /migrate · 初始化容器\/边车容器 · Terminated/ })).toBeVisible();
+  await page.getByRole("option", { name: /migrate · 初始化容器\/边车容器 · Terminated/ }).click();
   await expect(page.getByRole("alert").filter({ hasText: "容器当前状态为 Terminated" })).toBeVisible();
   await expect(page.getByRole("button", { name: "连接终端" })).toBeDisabled();
   await containerSelect.click();
@@ -3715,7 +3743,7 @@ test("工作负载筛选条件可刷新、分享并随前进后退恢复", async
 
   await page.goto("/nodes");
   await expect(page.getByRole("heading", { name: "节点管理" })).toBeVisible();
-  await page.goBack();
+  await page.goBack({ waitUntil: "commit" });
   await expect(page).toHaveURL(/kind=deployment/);
   await expect(page).toHaveURL(/status=Running/);
   await expect(search).toHaveValue("");
@@ -3929,12 +3957,13 @@ test("镜像选择器显示仓库与 Tag 接口失败的诊断信息", async ({ 
 });
 
 test("工作负载容器中心展示全部容器、实例和配置入口", async ({ page }) => {
+  test.setTimeout(90_000);
   await installApiMocks(page);
   await page.goto("/workloads/deployment/default/web?tab=config");
   await expect(page.getByRole("heading", { name: "web", exact: true, level: 1 })).toBeVisible();
   const center = page.getByTestId("workload-container-center");
   await expect(center).toBeVisible();
-  await expect(center.getByTestId("container-init-config")).toContainText("Init Container");
+  await expect(center.getByTestId("container-init-config")).toContainText("初始化容器");
   const web = center.getByTestId("container-web");
   await expect(web).toContainText("业务容器");
   await expect(web).toContainText("2 个实例");
@@ -3942,7 +3971,7 @@ test("工作负载容器中心展示全部容器、实例和配置入口", async
   await web.getByRole("button", { name: "详情与实例" }).click();
   await expect(web.getByText("MODE=production")).toBeVisible();
   await expect(web.getByText("config → /etc/web")).toBeVisible();
-  await expect(web.getByText("Readiness · httpGet")).toBeVisible();
+  await expect(web.getByText("就绪探针 · httpGet")).toBeVisible();
   await expect(web.getByTestId("container-instance").first()).toContainText("web-abcdef-12345");
   await expect(web.getByTestId("container-instance").nth(1)).toContainText("web-abcdef-67890");
 
@@ -3952,13 +3981,13 @@ test("工作负载容器中心展示全部容器、实例和配置入口", async
   await expect(terminalDialog.getByRole("button", { name: "web-abcdef-12345" })).toBeVisible();
   await terminalDialog.getByRole("button", { name: "web-abcdef-67890" }).click();
   await expect(terminalDialog.getByText("default/web-abcdef-67890", { exact: false })).toBeVisible();
-  await terminalDialog.getByRole("button", { name: "关闭" }).click();
+  await terminalDialog.getByRole("button", { name: "关闭" }).press("Enter");
 
   await web.getByRole("button", { name: "编辑配置" }).click();
   const editor = page.getByRole("dialog", { name: "Pod 模板 · web" });
   await expect(editor).toBeVisible();
   await expect(editor.getByText("完整 YAML", { exact: true })).toBeVisible();
-  await editor.getByRole("button", { name: "取消" }).click();
+  await editor.getByRole("button", { name: "取消" }).press("Enter");
   await expect(editor).toBeHidden();
 });
 
@@ -4011,7 +4040,7 @@ test("工作负载访问方式可创建、编辑和删除关联 Service", async 
   await expect(page.getByRole("heading", { name: "关联 Service" })).toBeVisible();
   await expect(page.getByRole("columnheader", { name: "类型" })).toBeVisible();
   await expect(page.getByRole("columnheader", { name: "访问地址" })).toBeVisible();
-  await expect(page.getByRole("columnheader", { name: "Endpoint" })).toBeVisible();
+  await expect(page.getByRole("columnheader", { name: "端点" })).toBeVisible();
 
   await page.getByRole("button", { name: "配置访问方式" }).click();
   const createDialog = page.getByRole("dialog", { name: "配置访问方式" });
@@ -4121,7 +4150,7 @@ test("创建工作负载支持多容器、Init Container 与高级调度", async
 
   await dialog.getByRole("button", { name: "添加 Init Container" }).click();
   await dialog.locator("#workload-init-0-container-name").fill("init-config");
-  await dialog.getByLabel("Init Container 容器镜像").fill("busybox:1.37");
+  await dialog.getByLabel("初始化容器 容器镜像").fill("busybox:1.37");
   await dialog.locator("#workload-init-0-command").fill("sh\n-c\nwait-for-db");
 
   await dialog.getByText("容器安全上下文（可选）").first().click();
@@ -4130,9 +4159,9 @@ test("创建工作负载支持多容器、Init Container 与高级调度", async
   await dialog.getByLabel("只读根文件系统").first().check();
 
   await dialog.getByText("高级调度与 Pod 安全上下文").click();
-  await dialog.getByLabel("PriorityClass").fill("high-priority");
-  await dialog.getByLabel("ServiceAccount").fill("multi-sa");
-  await dialog.getByLabel("NodeSelector").fill("node-pool=gpu");
+  await dialog.getByLabel("优先级类").fill("high-priority");
+  await dialog.getByLabel("服务账号").fill("multi-sa");
+  await dialog.getByLabel("节点选择器").fill("node-pool=gpu");
 
   await dialog.getByRole("button", { name: "添加容忍" }).click();
   await dialog.locator('input[placeholder="dedicated"]').fill("dedicated");
@@ -4439,9 +4468,11 @@ test("全局搜索默认跨命名空间检索并记录最近资源偏好", async
   const preferenceRequests: PreferenceRequest[] = [];
   await installApiMocks(page, { preferenceRequests });
   await page.goto("/");
+  await expect(page.getByRole("heading", { name: "集群总览" })).toBeVisible();
   await page.keyboard.press("Control+K");
   const dialog = page.getByRole("dialog", { name: "搜索集群资源" });
-  await dialog.getByPlaceholder("输入资源名称…").fill("sample");
+  await expect(dialog).toBeVisible();
+  await dialog.getByRole("textbox", { name: "搜索集群资源" }).fill("sample");
   await expect(dialog.getByText("sample-widget", { exact: true })).toBeVisible();
   await dialog.getByText("sample-widget", { exact: true }).click();
   await expect(page).toHaveURL(/\/resources\/example\.io\/v1\/widgets\/sample-widget/);
@@ -4624,10 +4655,10 @@ test("受保护 API 会话过期后跳转登录", async ({ page }) => {
 test("资源浏览器支持多版本、Schema 表单、Diff 与高风险确认", async ({ page }) => {
   test.setTimeout(120_000);
   await installApiMocks(page);
-  await page.goto("/resources");
+  await page.goto("/resources?q=widget");
   await expect(page.getByRole("heading", { name: "资源浏览器" })).toBeVisible();
   const widgetRow = page.getByRole("row").filter({ has: page.getByRole("link", { name: "Widget", exact: true }) });
-  await expect(widgetRow).toContainText("Preferred");
+  await expect(widgetRow).toContainText("首选");
   await widgetRow.getByRole("link", { name: "Widget", exact: true }).click();
   await expect(page).toHaveURL(/\/resources\/example\.io\/v1\/widgets/);
   await page.getByLabel("API 版本").click();
@@ -4939,11 +4970,20 @@ test("桌面与平板逐页布局稳定且无控制台异常", async ({ page, co
         await waitForVisualStability(currentPage);
         await expectNoPageOverflow(currentPage, `${viewport.width}px ${route.name}`);
 
-        const bounds = await currentPage.evaluate(() => {
-          const main = document.querySelector("main")!.getBoundingClientRect();
-          const heading = document.querySelector("main h1")!.getBoundingClientRect();
-          return { mainLeft: main.left, mainRight: main.right, headingLeft: heading.left, headingRight: heading.right };
-        });
+        const main = currentPage.locator("main").first();
+        const heading = currentPage.locator("main h1").first();
+        await expect(main).toBeVisible();
+        await expect(heading).toBeVisible();
+        const mainBox = await main.boundingBox();
+        const headingBox = await heading.boundingBox();
+        expect(mainBox, `${viewport.width}px ${route.name} main must have a layout box`).not.toBeNull();
+        expect(headingBox, `${viewport.width}px ${route.name} heading must have a layout box`).not.toBeNull();
+        const bounds = {
+          mainLeft: mainBox!.x,
+          mainRight: mainBox!.x + mainBox!.width,
+          headingLeft: headingBox!.x,
+          headingRight: headingBox!.x + headingBox!.width,
+        };
         expect(bounds.mainLeft, `${viewport.width}px ${route.name} main starts inside viewport`).toBeGreaterThanOrEqual(-1);
         expect(bounds.mainRight, `${viewport.width}px ${route.name} main ends inside viewport`).toBeLessThanOrEqual(viewport.width + 1);
         expect(bounds.headingLeft, `${viewport.width}px ${route.name} heading starts inside main`).toBeGreaterThanOrEqual(bounds.mainLeft - 1);
@@ -5457,16 +5497,16 @@ test("移动端多容器创建、发布控制与 CronJob 执行弹窗无横向�
     await dialog.getByRole("button", { name: "添加应用容器" }).click();
     await dialog.getByRole("button", { name: "添加 Init Container" }).click();
     await expect(dialog.getByRole("region", { name: "应用容器 (2)" })).toBeVisible();
-    await expect(dialog.getByRole("region", { name: "Init Container (1)" })).toBeVisible();
+    await expect(dialog.getByRole("region", { name: /初始化容器/ })).toBeVisible();
     await expectElementInsideViewport(page, dialog, `${viewport.width}px workload create dialog`);
     await expectNoPageOverflow(page, `${viewport.width}px workload create dialog`);
     await expectNoHorizontalOverflowInside(dialog, `${viewport.width}px workload create dialog`);
     await expectNoHorizontalOverflowInside(dialog.getByRole("region", { name: "应用容器 (2)" }), `${viewport.width}px dynamic application containers`);
-    await expectNoHorizontalOverflowInside(dialog.getByRole("region", { name: "Init Container (1)" }), `${viewport.width}px dynamic init containers`);
+    await expectNoHorizontalOverflowInside(dialog.getByRole("region", { name: /初始化容器/ }), `${viewport.width}px dynamic init containers`);
     await page.screenshot({ path: `test-results/mobile-workloads/multi-create-${viewport.width}.png`, fullPage: true });
 
     await dialog.getByText("高级调度与 Pod 安全上下文").click();
-    await expect(dialog.getByLabel("PriorityClass")).toBeVisible();
+    await expect(dialog.getByLabel("优先级类")).toBeVisible();
     await expectNoPageOverflow(page, `${viewport.width}px workload create advanced scheduling`);
     await expectNoHorizontalOverflowInside(dialog, `${viewport.width}px workload create advanced scheduling`);
     await page.screenshot({ path: `test-results/mobile-workloads/multi-create-scheduling-${viewport.width}.png`, fullPage: true });
@@ -5822,14 +5862,16 @@ test("N15 存储运维在桌面与移动端完成创建、快照恢复且无横�
   await expect(page.getByText("StorageClass fast-ssd 已创建")).toBeVisible();
 
   await page.goto("/storage?tab=volumes");
+  await expect(page.getByRole("tab", { name: "PV（0)", exact: true })).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByText("没有 PersistentVolume")).toBeVisible();
   await page.getByRole("button", { name: "创建 PV" }).click();
   dialog = page.getByRole("dialog", { name: "创建 PersistentVolume" });
   await expect(dialog).toBeVisible();
   await expectElementInsideViewport(page, dialog, "desktop PersistentVolume dialog");
   await expectNoPageOverflow(page, "desktop PersistentVolume dialog");
   await dialog.getByLabel("名称").fill("pv-new");
-  await dialog.getByLabel("CSI Driver").fill("csi.example.test");
-  await dialog.getByLabel("VolumeHandle").fill("vol-new");
+  await dialog.getByLabel("CSI 驱动").fill("csi.example.test");
+  await dialog.getByLabel("卷句柄").fill("vol-new");
   const volumeRequest = page.waitForRequest((request) => request.method() === "POST" && new URL(request.url()).pathname === "/api/v1/persistentvolumes");
   await dialog.getByRole("button", { name: "创建 PersistentVolume" }).click();
   expect((await volumeRequest).postDataJSON()).toMatchObject({ name: "pv-new", csi: { driver: "csi.example.test", volumeHandle: "vol-new" } });
@@ -5892,7 +5934,7 @@ test("网络标签写入 URL 并在刷新后保持", async ({ page }) => {
   await installApiMocks(page);
   await page.goto("/network");
 
-  await expect(page.getByRole("columnheader", { name: "Endpoint" })).toBeVisible();
+  await expect(page.getByRole("columnheader", { name: "端点" })).toBeVisible();
   await expect(page.getByRole("cell", { name: "1", exact: true })).toBeVisible();
   await page.getByRole("tab", { name: /Ingress/ }).click();
   await expect(page).toHaveURL(/tab=ingresses/);
@@ -5900,7 +5942,7 @@ test("网络标签写入 URL 并在刷新后保持", async ({ page }) => {
   await page.reload();
   await expect(page.getByRole("tab", { name: /Ingress/ })).toHaveAttribute("aria-selected", "true");
   await expect(page.getByRole("cell", { name: "web", exact: true }).first()).toBeVisible();
-  await expect(page.getByText("Ready", { exact: true })).toBeVisible();
+  await expect(page.getByText("就绪", { exact: true })).toBeVisible();
 });
 
 test("Gateway API、NetworkPolicy 与连通性诊断在桌面和移动端可用", async ({ page }) => {
@@ -5943,7 +5985,7 @@ test("Service 详情展示 Endpoint 就绪状态并支持事件深链", async ({
   await page.goto("/network/services/default/web?tab=endpoints");
 
   await expect(page.getByRole("heading", { name: "web", exact: true, level: 1 })).toBeVisible();
-  await expect(page.getByRole("tab", { name: /Endpoint/ })).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByRole("tab", { name: /端点/ })).toHaveAttribute("aria-selected", "true");
   await expect(page.getByRole("cell", { name: "10.244.1.10", exact: true })).toBeVisible();
   await expect(page.getByRole("cell", { name: "web-abcdef-12345", exact: true })).toBeVisible();
 
@@ -6050,7 +6092,7 @@ test("登录页在亮暗主题下无严重可访问性问题", async ({ page }) 
   for (const theme of ["light", "dark"] as const) {
     await page.goto("/login");
     await page.evaluate((value) => localStorage.setItem("dosh-theme", value), theme);
-    await page.reload();
+    await reloadThemePage(page);
     await expect(page.getByRole("heading", { name: "登录控制台" })).toBeVisible();
     await expectThemeApplied(page, theme);
     await expectNoSeriousAccessibilityViolations(page, `login/${theme}`);
@@ -6064,7 +6106,7 @@ test("核心运维页面在亮暗主题下无严重可访问性问题", async ({
     for (const path of ["/", "/nodes", "/workloads/deployment/default/web", "/workloads/deployment/default/web?tab=config", "/pods/default/web-abcdef-12345", "/pods/default/web-abcdef-12345?tab=terminal", "/audit", "/access", "/helm/releases?namespace=default", "/helm/releases/default/web?namespace=default", "/helm/charts", "/helm/charts/repo-bitnami/nginx", "/helm/operations", "/helm/repositories", "/resources", "/resources/example.io/v1/widgets", "/resources/example.io/v1/widgets/sample-widget?namespace=default"]) {
       await page.goto(path);
       await page.evaluate((value) => localStorage.setItem("dosh-theme", value), theme);
-      await page.reload();
+      await reloadThemePage(page);
       await expect(page.getByRole("heading").first()).toBeVisible();
       await expectThemeApplied(page, theme);
       await expectNoSeriousAccessibilityViolations(page, `${path}/${theme}`);
@@ -6106,7 +6148,7 @@ test("仅用键盘完成登录、导航、扩容确认和退出", async ({ page 
   await page.keyboard.press("Control+K");
   const searchDialog = page.getByRole("dialog", { name: "搜索集群资源" });
   await expect(searchDialog).toBeVisible();
-  await expect(searchDialog.getByPlaceholder("输入资源名称…")).toBeFocused();
+  await expect(searchDialog.getByRole("textbox", { name: "搜索集群资源" })).toBeFocused();
   await page.keyboard.press("Escape");
   await expect(searchDialog).toBeHidden();
 

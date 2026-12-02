@@ -838,8 +838,8 @@ export const api = {
     const value = await request<UserPreferences>("/api/v1/preferences");
     return { ...value, favorites: list(value.favorites), recent: list(value.recent), savedViews: record(value.savedViews), hiddenColumns: record(value.hiddenColumns) };
   },
-  savePreferences: (preferences: UserPreferences) =>
-    request<UserPreferences>("/api/v1/preferences", { method: "PUT", body: JSON.stringify(preferences) }),
+  savePreferences: (preferences: UserPreferences, options?: { signal?: AbortSignal }) =>
+    request<UserPreferences>("/api/v1/preferences", { method: "PUT", body: JSON.stringify(preferences), signal: options?.signal }),
   containerRegistries: async () => {
     const value = await request<{ items?: ContainerRegistry[] }>("/api/v1/container-registries");
     return list(value.items);
